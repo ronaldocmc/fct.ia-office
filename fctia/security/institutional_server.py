@@ -27,7 +27,7 @@ def handler(api,authority):
         def handle_request(self):
             if self.headers.get("Host")!=authority or self.headers.get("Origin") not in (None,"http://"+authority):
                 return self.reply(403,{"error":"Origin or host denied"})
-            assets={"/":("index.html","text/html"),"/admin.js":("admin.js","application/javascript"),"/admin.css":("admin.css","text/css")}
+            assets={"/brain":("brain.html","text/html"),"/brain.js":("brain.js","application/javascript"),"/":("index.html","text/html"),"/admin.js":("admin.js","application/javascript"),"/admin.css":("admin.css","text/css")}
             if self.command=="GET" and self.path in assets:
                 file,mime=assets[self.path]
                 return self.reply(200,(ASSETS/file).read_bytes(),mime+"; charset=utf-8")
