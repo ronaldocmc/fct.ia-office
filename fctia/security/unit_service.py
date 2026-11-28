@@ -24,6 +24,14 @@ class UnitService:
         db.execute("SELECT set_config('fctia.mode','institutional',true), set_config('fctia.unit',%s,true), set_config('fctia.scope',%s,true)",(unit,scope))
         return unit
 
+    def contexts(self,issuer,subject):
+        with self.repository.transaction() as db:
+            return db.execute("""SELECT u.id::text AS unit,u.name,u.kind,m.role,m.scope
+                FROM office_runtime.memberships m JOIN office_runtime.principals p ON p.id=m.principal_id
+                JOIN office_runtime.units u ON u.id=m.unit_id
+                WHERE p.issuer=%s AND p.subject=%s AND p.active AND u.active
+                ORDER BY u.name,u.id,m.role,m.scope""",(issuer,subject)).fetchall()
+
     def list_tasks(self,issuer,subject,unit,role,scope):
         with self.repository.transaction() as db:
             unit=self._authorize(db,issuer,subject,unit,role,scope,"task.read")
