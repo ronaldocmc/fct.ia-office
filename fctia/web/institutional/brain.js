@@ -1,6 +1,6 @@
 "use strict";
 const $=id=>document.getElementById(id);
-let session=null, busy=false, view="dashboard";
+let session=null, credentials="", contexts=[], busy=false, view="dashboard";
 const root=$("brain-view"), status=$("brain-status");
 function el(tag,text,parent=root){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;parent.append(e);return e;}
 function field(parent,label,kind="input"){const l=el("label",label,parent);return el(kind,undefined,l);}
@@ -12,7 +12,7 @@ function list(parent,rows){parent.replaceChildren();if(!rows.length)el("p","Nenh
 function requireText(v){if(!v.trim())throw Error("Preencha o campo obrigatório.");return v;}
 function confirmAction(message){if(!window.confirm(message))throw Error("Operação cancelada.");}
 async function render(){root.replaceChildren();const ctx=session;if(!ctx)return;
-el("p","Unidade: "+ctx.unit+" · "+ctx.scope+" · "+ctx.role);
+el("p","Unidade: "+ctx.name+" · "+ctx.scope+" · "+ctx.role);
 if(view==="dashboard"){el("h2","Visão geral");const d=await api("/api/brain/dashboard");const g=el("div");g.className="grid";for(const [k,label] of [["current","Vigentes"],["pending","Pendentes"],["retired","Substituídos"],["shared","Compartilhados recebidos"],["indexed","Indexados"]]){const c=el("article",undefined,g);el("small",label,c);el("h2",String(d[k]),c);}el("p","Modelo: "+(d.model||"Não configurado"));el("p","Cobertura: "+(d.coverage===null?"Indisponível":(100*d.coverage).toFixed(1)+"%"));}
 if(view==="search"){el("h2","Explorador das memórias");el("p","Conhecimentos próprios e recebidos por concessão setorial ou institucional. O escopo é verificado pelo servidor.");const q=field(root,"Consulta");const results=el("div");button(root,"Pesquisa lexical",async()=>list(results,await api("/api/unit/knowledge",{query:q.value})));button(root,"Pesquisa semântica",async()=>list(results,await api("/api/brain/semantic",{query:requireText(q.value),limit:10})));list(results,await api("/api/unit/knowledge"));}
 if(view==="curation"){el("h2","Curadoria e aprovação");if(ctx.role==="secretaria"||ctx.role==="servicos"){const a=el("article");const content=field(a,"Conteúdo sintético","textarea");const task=field(a,"UUID da tarefa aprovada (opcional)");button(a,"Propor conhecimento",async()=>{confirmAction("Confirmar proposta de conteúdo fictício?");const r=await api(task.value?"/api/brain/learn":"/api/unit/propose",{id:task.value,content:requireText(content.value),synthetic:true});status.textContent="Proposta registrada: "+r.id;content.value="";});}
@@ -21,6 +21,24 @@ if(view==="shares"){el("h2","Gestão de compartilhamentos");const a=el("article"
 if(view==="history"){el("h2","Versões e proveniência");if(ctx.role==="secretaria"||ctx.role==="servicos"){const a=el("article"),id=field(a,"UUID da versão vigente"),content=field(a,"Novo conteúdo fictício","textarea");button(a,"Propor revisão",async()=>{confirmAction("Criar revisão pendente?");const r=await api("/api/brain/revise",{id:id.value,content:requireText(content.value),synthetic:true});status.textContent="Revisão registrada: "+r.id;});}else{for(const r of await api("/api/brain/history"))record(root,r);}}
 if(view==="index"){el("h2","Monitoramento da indexação");const d=await api("/api/brain/dashboard");el("p","Modelo: "+(d.model||"Não configurado"));el("p",d.indexed+" de "+d.current+" conhecimentos próprios vigentes indexados.");if(ctx.role==="direcao")button(root,"Indexar lote",async()=>{const r=await api("/api/brain/index",{limit:10});await render();status.textContent=r.indexed+" conhecimentos indexados neste lote.";});}
 if(view==="quality"){el("h2","Qualidade da recuperação");const d=await api("/api/brain/dashboard");el("p","Precision@K, Recall@K, MRR@K e NDCG@K: "+(d.quality===null?"avaliação experimental ainda não registrada.":JSON.stringify(d.quality)));el("p","Cobertura de indexação: "+(d.coverage===null?"indisponível":(100*d.coverage).toFixed(1)+"%"));}}
-$("brain-connect").addEventListener("click",()=>act(async()=>{session=null;root.replaceChildren();$("brain-workspace").hidden=true;session={token:$("brain-token").value.trim(),unit:$("brain-unit").value.trim(),role:$("brain-role").value,scope:$("brain-scope").value};$("brain-token").value="";try{await api("/api/brain/dashboard");view="dashboard";await render();$("brain-workspace").hidden=false;}catch(e){session=null;root.replaceChildren();throw e;}}));
-$("brain-disconnect").addEventListener("click",()=>{session=null;root.replaceChildren();$("brain-workspace").hidden=true;$("brain-token").value="";status.textContent="Sessão encerrada.";});
+$("brain-connect").addEventListener("click",()=>act(async()=>{
+session=null;credentials="";contexts=[];root.replaceChildren();$("brain-workspace").hidden=true;
+const picker=$("brain-context");picker.replaceChildren();picker.disabled=true;
+const token=$("brain-token").value.trim();$("brain-token").value="";
+const response=await fetch("/api/contexts",{headers:{Authorization:"Bearer "+token},cache:"no-store"});
+if(!response.ok)throw Error("Não foi possível validar a identidade.");
+contexts=await response.json();
+if(!contexts.length)throw Error("Nenhum contexto autorizado.");
+credentials=token;
+contexts.forEach((c,i)=>{const option=el("option",c.name+" · "+c.role+" · "+c.scope,picker);option.value=String(i);});
+picker.disabled=false;status.textContent="Selecione um contexto autorizado.";
+}));
+$("brain-open").addEventListener("click",()=>act(async()=>{
+session=null;root.replaceChildren();$("brain-workspace").hidden=true;
+const selected=contexts[Number($("brain-context").value)];
+if(!credentials||!selected)throw Error("Conecte-se e selecione um contexto.");
+session={token:credentials,...selected};
+try{view="dashboard";await render();$("brain-workspace").hidden=false;}catch(e){session=null;root.replaceChildren();throw e;}
+}));
+$("brain-disconnect").addEventListener("click",()=>{session=null;credentials="";contexts=[];$("brain-context").replaceChildren();$("brain-context").disabled=true;root.replaceChildren();$("brain-workspace").hidden=true;$("brain-token").value="";status.textContent="Sessão encerrada.";});
 $("brain-nav").addEventListener("click",e=>{if(e.target.dataset.view)act(async()=>{view=e.target.dataset.view;await render();});});
