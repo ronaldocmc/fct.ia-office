@@ -61,6 +61,8 @@ def main():
     model=None
     if os.getenv("FCTIA_EMBEDDING_DIR"):
         from fctia.brain.embeddings import LocalEmbeddings
+        from fctia.brain.model_integrity import verify_model
+        verify_model(os.environ["FCTIA_EMBEDDING_DIR"],os.environ["FCTIA_EMBEDDING_REVISION"])
         model=LocalEmbeddings(os.environ["FCTIA_EMBEDDING_DIR"],os.environ["FCTIA_EMBEDDING_REVISION"])
     repo=PostgresOffice(os.environ["FCTIA_INSTITUTIONAL_DSN"])
     try:
