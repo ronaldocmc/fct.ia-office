@@ -156,3 +156,22 @@ class InstitutionalBrain(UnitService):
                 created_at::text,reviewed_at::text,retired_at::text,retired_by
                 FROM office_runtime.knowledge WHERE unit_id=%s AND scope=%s
                 ORDER BY created_at DESC,id LIMIT 100""",(unit,scope)).fetchall()
+
+    def dashboard(self,issuer,subject,unit,role,scope):
+        with self.repository.transaction() as db:
+            unit=self._authorize(db,issuer,subject,unit,role,scope,"brain.read")
+            model=self.model.model_id if self.model else None
+            counts=db.execute("""SELECT count(*) FILTER(WHERE k.state='approved' AND k.retired_at IS NULL) AS current,
+                count(*) FILTER(WHERE k.state='pending') AS pending,
+                count(*) FILTER(WHERE k.retired_at IS NOT NULL) AS retired,
+                count(*) FILTER(WHERE k.state='approved' AND k.retired_at IS NULL AND EXISTS(
+                  SELECT 1 FROM office_runtime.embeddings e WHERE e.knowledge_id=k.id AND e.model=%s
+                  AND e.content_sha256=encode(sha256(convert_to(k.content,'UTF8')),'hex'))) AS indexed
+                FROM office_runtime.knowledge k WHERE k.unit_id=%s AND k.scope=%s""",(model,unit,scope)).fetchone()
+            counts["shared"]=db.execute("""SELECT count(*) AS n FROM office_runtime.knowledge k
+                JOIN office_runtime.knowledge_shares s ON s.knowledge_id=k.id AND s.owner_unit=k.unit_id AND s.owner_scope=k.scope
+                JOIN office_runtime.units u ON u.id=k.unit_id AND u.active
+                WHERE s.target_unit=%s AND s.target_scope=%s AND s.revoked_at IS NULL
+                AND k.state='approved' AND k.retired_at IS NULL""",(unit,scope)).fetchone()["n"]
+            return {**counts,"model":model,"coverage":counts["indexed"]/counts["current"] if model and counts["current"] else None,
+                    "quality":None}
