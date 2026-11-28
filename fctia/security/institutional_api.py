@@ -19,6 +19,8 @@ class InstitutionalAPI:
         data={} if data is None else data
         if not isinstance(data,dict):
             raise ValueError("Object required")
+        if method=="GET" and path=="/api/contexts":
+            return self.units.contexts(issuer,subject)
         if method=="GET" and path=="/api/admin":
             return self.admin.snapshot(issuer,subject)
         if method=="POST" and path=="/api/admin":
