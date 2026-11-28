@@ -11,7 +11,7 @@ def index_batch(brain, model, limit=25):
         rows=db.execute("""SELECT k.id::text,k.scope,k.content
         FROM office_runtime.knowledge k
         LEFT JOIN office_runtime.embeddings e ON e.knowledge_id=k.id AND e.model=%s
-        WHERE k.state='approved' AND (e.knowledge_id IS NULL OR
+        WHERE k.unit_id IS NULL AND k.state='approved' AND (e.knowledge_id IS NULL OR
         e.content_sha256<>encode(sha256(convert_to(k.content,'UTF8')),'hex'))
         ORDER BY k.created_at,k.id LIMIT %s""",(model.model_id,limit)).fetchall()
     indexed=0
