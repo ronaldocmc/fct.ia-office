@@ -20,6 +20,7 @@ class UnitService:
             AND u.id=%s AND m.role=%s FOR SHARE OF p,u,m""",
             (issuer,subject,unit,role)).fetchall()
         authorize(Principal(issuer,subject,role,frozenset(r["scope"] for r in rows)),action,scope)
+        db.execute("SELECT set_config('fctia.mode','institutional',true), set_config('fctia.unit',%s,true), set_config('fctia.scope',%s,true)",(unit,scope))
         return unit
 
     def list_tasks(self,issuer,subject,unit,role,scope):
