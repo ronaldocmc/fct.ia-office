@@ -180,7 +180,8 @@ class InstitutionalBrain(UnitService):
 
     def evaluate_retrieval(self,issuer,subject,unit,role,scope,query,relevance,k=5):
         from .experiment import compare
-        from uuid import UUID
+        from uuid import UUID,uuid4
+        from psycopg.types.json import Jsonb
         if self.model is None:
             raise ValueError("Local embedding model unavailable")
         if not isinstance(relevance,dict) or not 1<=len(relevance)<=100:
@@ -206,4 +207,24 @@ class InstitutionalBrain(UnitService):
             def semantic(q,n):
                 return [r["id"] for r in search_context(db,unit,scope,self.model,q,n)]
             result=compare(lexical,semantic,query,relevance,k)
-            return {**result,"model":self.model.model_id,"protocol":"partial relevance judgments; unjudged treated as nonrelevant"}
+            ident=str(uuid4())
+            protocol="partial relevance judgments; unjudged treated as nonrelevant"
+            evidence={**result,"relevance":relevance,"protocol":protocol,"rrf_constant":60,
+                      "lexical_method":"case-insensitive substring, creation order","schema_version":1}
+            db.execute("""INSERT INTO office_runtime.retrieval_experiments
+                (id,unit_id,scope,actor,model,query_sha256,evidence)
+                VALUES (%s,%s,%s,%s,%s,%s,%s)""",
+                (ident,unit,scope,issuer+"#"+subject,self.model.model_id,digest(query),Jsonb(evidence)))
+            return {"id":ident,"k":k,"judged":result["judged"],"methods":result["methods"],
+                    "model":self.model.model_id,"protocol":protocol}
+
+    def experiments(self,issuer,subject,unit,role,scope):
+        with self.repository.transaction() as db:
+            unit=self._authorize(db,issuer,subject,unit,role,scope,"brain.approve")
+            # Historical metrics only: do not disclose IDs of formerly shared records.
+            return db.execute("""SELECT id::text,model,created_at::text,
+                evidence->'methods' AS methods,evidence->'k' AS k,
+                evidence->'judged' AS judged,evidence->>'protocol' AS protocol
+                FROM office_runtime.retrieval_experiments WHERE unit_id=%s AND scope=%s
+                ORDER BY created_at DESC,id LIMIT 50""",(unit,scope)).fetchall()
+
