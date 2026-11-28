@@ -177,3 +177,33 @@ class InstitutionalBrain(UnitService):
                 AND k.state='approved' AND k.retired_at IS NULL""",(unit,scope)).fetchone()["n"]
             return {**counts,"model":model,"coverage":counts["indexed"]/counts["current"] if model and counts["current"] else None,
                     "quality":None}
+
+    def evaluate_retrieval(self,issuer,subject,unit,role,scope,query,relevance,k=5):
+        from .experiment import compare
+        from uuid import UUID
+        if self.model is None:
+            raise ValueError("Local embedding model unavailable")
+        if not isinstance(relevance,dict) or not 1<=len(relevance)<=100:
+            raise ValueError("Relevance judgments required")
+        if any(type(v) is not int or not 0<=v<=3 for v in relevance.values()):
+            raise ValueError("Grades must be 0..3")
+        relevance={str(UUID(i)):v for i,v in relevance.items()}
+        with self.repository.transaction() as db:
+            unit=self._authorize(db,issuer,subject,unit,role,scope,"brain.approve")
+            # Limit evaluation to explicitly judged, authorized current records.
+            visible=db.execute("""SELECT k.id::text FROM office_runtime.knowledge k
+                WHERE k.state='approved' AND k.retired_at IS NULL AND k.id=ANY(%s::uuid[])
+                AND ((k.unit_id=%s AND k.scope=%s) OR EXISTS (
+                    SELECT 1 FROM office_runtime.knowledge_shares s
+                    JOIN office_runtime.units u ON u.id=s.owner_unit AND u.active
+                    WHERE s.knowledge_id=k.id AND s.owner_unit=k.unit_id AND s.owner_scope=k.scope
+                    AND s.target_unit=%s AND s.target_scope=%s AND s.revoked_at IS NULL))""",
+                (list(relevance),unit,scope,unit,scope)).fetchall()
+            if {r["id"] for r in visible}!=set(relevance):
+                raise ValueError("Judgments must refer to authorized current knowledge")
+            def lexical(q,n):
+                return [r["id"] for r in self.list_knowledge(issuer,subject,unit,role,scope,q)[:n]]
+            def semantic(q,n):
+                return [r["id"] for r in search_context(db,unit,scope,self.model,q,n)]
+            result=compare(lexical,semantic,query,relevance,k)
+            return {**result,"model":self.model.model_id,"protocol":"partial relevance judgments; unjudged treated as nonrelevant"}
