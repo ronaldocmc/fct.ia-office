@@ -24,6 +24,8 @@ class InstitutionalAPI:
         if method!="POST":
             raise LookupError("Unknown route")
         args=(issuer,subject,data["unit"],data["role"],data["scope"])
+        if path=="/api/paperclip/resolve":
+            return self.paperclip.resolve_issue(*args,data["company_id"],data["issue_id"],data["agent_id"])
         if path=="/api/paperclip/bind":
             return self.paperclip.bind(*args,data["id"],data["company_id"],data["issue_id"],data["agent_id"])
         if path=="/api/paperclip/observe":
