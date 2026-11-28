@@ -58,9 +58,13 @@ def handler(api,authority):
 def main():
     port=int(os.getenv("FCTIA_INSTITUTIONAL_PORT","8766"))
     verifier=OIDCVerifier(os.environ["FCTIA_OIDC_ISSUER"],os.environ["FCTIA_OIDC_AUDIENCE"],os.environ["FCTIA_OIDC_JWKS"],{})
+    model=None
+    if os.getenv("FCTIA_EMBEDDING_DIR"):
+        from fctia.brain.embeddings import LocalEmbeddings
+        model=LocalEmbeddings(os.environ["FCTIA_EMBEDDING_DIR"],os.environ["FCTIA_EMBEDDING_REVISION"])
     repo=PostgresOffice(os.environ["FCTIA_INSTITUTIONAL_DSN"])
     try:
-        server=HTTPServer(("127.0.0.1",port),handler(InstitutionalAPI(verifier,repo),f"127.0.0.1:{port}"))
+        server=HTTPServer(("127.0.0.1",port),handler(InstitutionalAPI(verifier,repo,model),f"127.0.0.1:{port}"))
         try: server.serve_forever()
         finally: server.server_close()
     finally: repo.close()
