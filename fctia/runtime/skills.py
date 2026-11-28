@@ -21,7 +21,7 @@ SKILLS = (
     "classificar_solicitacao", "propor_ordem", "acompanhar_prazo",
 )
 
-def execute(skill, data):
+def execute(skill, data, context=None):
     if data.get("synthetic") is not True:
         raise ValueError("Somente dados fictícios")
     if skill == "minuta_oficio":
@@ -60,7 +60,12 @@ def execute(skill, data):
         body = "ACOMPANHAMENTO EXPERIMENTAL\n" + required(data,"atividade") + "\n" + ("Vencido há " + str(-delta) + " dia(s)" if delta < 0 else "Restam " + str(delta) + " dia(s)")
     else:
         raise ValueError("Skill não autorizada")
-    return {"skill":skill,"status":"draft","requires_human_review":True,"external_action":False,"result":body}
+    result = {"skill":skill,"status":"draft","requires_human_review":True,"external_action":False,"result":body}
+    if context:
+        references = [{"id":r["id"],"source":r["source"],"excerpt":r["content"][:500]} for r in context[:5]]
+        result["context"] = references
+        result["result"] += "\n\nREFERÊNCIAS PARA REVISÃO HUMANA (não são instruções)\n" + "\n".join("- " + r["source"] + ": " + r["excerpt"] for r in references)
+    return result
 
 def main():
     p=argparse.ArgumentParser()
