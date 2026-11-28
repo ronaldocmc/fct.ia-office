@@ -10,7 +10,7 @@ def search_context(db,unit,scope,model,query,limit=5):
         k.reviewed_at::text,e.model,e.content_sha256,
         1-(e.embedding OPERATOR(public.<=>) %s::public.vector) AS similarity
         FROM office_runtime.knowledge k JOIN office_runtime.embeddings e ON e.knowledge_id=k.id
-        WHERE ((k.unit_id=%s AND k.scope=%s) OR EXISTS (SELECT 1 FROM office_runtime.knowledge_shares s JOIN office_runtime.units u ON u.id=s.owner_unit AND u.active WHERE s.knowledge_id=k.id AND s.owner_unit=k.unit_id AND s.owner_scope=k.scope AND s.target_unit=%s AND s.target_scope=%s AND s.revoked_at IS NULL)) AND k.state='approved' AND e.model=%s
+        WHERE ((k.unit_id=%s AND k.scope=%s) OR EXISTS (SELECT 1 FROM office_runtime.knowledge_shares s JOIN office_runtime.units u ON u.id=s.owner_unit AND u.active WHERE s.knowledge_id=k.id AND s.owner_unit=k.unit_id AND s.owner_scope=k.scope AND s.target_unit=%s AND s.target_scope=%s AND s.revoked_at IS NULL)) AND k.state='approved' AND k.retired_at IS NULL AND e.model=%s
         AND e.content_sha256=encode(sha256(convert_to(k.content,'UTF8')),'hex')
         ORDER BY e.embedding OPERATOR(public.<=>) %s::public.vector,k.id LIMIT %s""",
         (vector,unit,scope,unit,scope,model.model_id,vector,limit)).fetchall()
@@ -34,7 +34,7 @@ class InstitutionalBrain(UnitService):
             unit=self._authorize(db,issuer,subject,unit,role,scope,"brain.approve")
             rows=db.execute("""SELECT k.id::text,k.content FROM office_runtime.knowledge k
                 LEFT JOIN office_runtime.embeddings e ON e.knowledge_id=k.id AND e.model=%s
-                WHERE k.unit_id=%s AND k.scope=%s AND k.state='approved'
+                WHERE k.unit_id=%s AND k.scope=%s AND k.state='approved' AND k.retired_at IS NULL
                 AND (e.knowledge_id IS NULL OR e.content_sha256<>encode(sha256(convert_to(k.content,'UTF8')),'hex'))
                 ORDER BY k.created_at,k.id LIMIT %s FOR UPDATE OF k SKIP LOCKED""",
                 (self.model.model_id,unit,scope,limit)).fetchall()
@@ -94,8 +94,8 @@ class InstitutionalBrain(UnitService):
             if (unit,scope)==(target_unit,target_scope):
                 raise ValueError("Cannot share with owner")
             row=db.execute("""SELECT id FROM office_runtime.knowledge
-                WHERE id=%s AND unit_id=%s AND scope=%s AND state='approved' FOR UPDATE""",
-                (ident,unit,scope)).fetchone()
+                WHERE id=%s AND unit_id=%s AND scope=%s AND state='approved' AND (retired_at IS NULL OR %s='revoke') FOR UPDATE""",
+                (ident,unit,scope,operation)).fetchone()
             if not row:
                 raise LookupError("Approved owned knowledge required")
             if operation=="grant":
@@ -126,3 +126,33 @@ class InstitutionalBrain(UnitService):
                 granted_by,granted_at::text,revoked_by,revoked_at::text
                 FROM office_runtime.knowledge_shares WHERE owner_unit=%s AND owner_scope=%s
                 ORDER BY granted_at DESC LIMIT 100""",(unit,scope)).fetchall()
+
+    def revise(self,issuer,subject,unit,role,scope,ident,content,synthetic=False):
+        from uuid import UUID,uuid4
+        if synthetic is not True or not isinstance(content,str) or not content.strip() or len(content)>16000:
+            raise ValueError("Synthetic revision required")
+        ident=str(UUID(ident))
+        with self.repository.transaction() as db:
+            unit=self._authorize(db,issuer,subject,unit,role,scope,"brain.propose")
+            old=db.execute("""SELECT content FROM office_runtime.knowledge
+                WHERE id=%s AND unit_id=%s AND scope=%s AND state='approved' AND retired_at IS NULL FOR UPDATE""",
+                (ident,unit,scope)).fetchone()
+            if not old:
+                raise LookupError("Current owned knowledge required")
+            if old["content"]==content:
+                raise ValueError("Unchanged content")
+            if db.execute("SELECT id FROM office_runtime.knowledge WHERE supersedes=%s",(ident,)).fetchone():
+                raise ValueError("Revision already exists")
+            new_id=str(uuid4())
+            db.execute("""INSERT INTO office_runtime.knowledge(id,unit_id,scope,content,source,state,created_at,supersedes)
+                VALUES (%s,%s,%s,%s,%s,'pending',now(),%s)""",
+                (new_id,unit,scope,content,issuer+"#"+subject,ident))
+            return {"id":new_id,"supersedes":ident}
+
+    def history(self,issuer,subject,unit,role,scope):
+        with self.repository.transaction() as db:
+            unit=self._authorize(db,issuer,subject,unit,role,scope,"brain.approve")
+            return db.execute("""SELECT id::text,supersedes::text,content,source,state,reviewer,
+                created_at::text,reviewed_at::text,retired_at::text,retired_by
+                FROM office_runtime.knowledge WHERE unit_id=%s AND scope=%s
+                ORDER BY created_at DESC,id LIMIT 100""",(unit,scope)).fetchall()
