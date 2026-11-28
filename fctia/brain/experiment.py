@@ -29,3 +29,15 @@ def compare(lexical,semantic,query,relevance,k=5):
         "lexical":{**evaluate(left,relevance,k),"latency_ms":lexical_ms},
         "semantic":{**evaluate(right,relevance,k),"latency_ms":semantic_ms},
         "hybrid":{**evaluate(hybrid,relevance,k),"latency_ms":lexical_ms+semantic_ms+fusion_ms}}}
+
+def summarize_runs(rows):
+    """Descriptive means, not a paired benchmark or independent-query estimate."""
+    groups={}
+    metrics=("precision","recall","mrr","ndcg","unjudged","latency_ms")
+    for row in rows:
+        key=(row["model"],row["k"],row["protocol"])
+        groups.setdefault(key,[]).append(row)
+    return [{"model":model,"k":k,"protocol":protocol,"runs":len(items),
+        "methods":{method:{metric:sum(r["methods"][method][metric] for r in items)/len(items)
+            for metric in metrics} for method in ("lexical","semantic","hybrid")}}
+        for (model,k,protocol),items in sorted(groups.items())]
