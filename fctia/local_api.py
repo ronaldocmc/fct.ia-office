@@ -88,7 +88,7 @@ class Office:
                     if self.postgres:
                         with self.brain.transaction() as db:
                             db.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (source,))
-                            row = db.execute("SELECT id::text FROM office_runtime.knowledge WHERE source=%s AND scope=%s", (source,task["agent"])).fetchone()
+                            row = db.execute("SELECT id::text FROM office_runtime.knowledge WHERE unit_id IS NULL AND source=%s AND scope=%s", (source,task["agent"])).fetchone()
                             ident = row["id"] if row else self.brain.propose(task["agent"],task["result"]["result"],source)
                         return {"id":ident,"scope":task["agent"]}
                     row = self.brain.db.execute("SELECT id FROM knowledge WHERE source=? AND scope=?", (source,task["agent"])).fetchone()
