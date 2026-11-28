@@ -37,7 +37,7 @@ class PostgresOffice:
         with self.transaction() as db:
             row = db.execute(
                 "SELECT id::text, title, skill, payload, state, agent, result, review "
-                "FROM office_runtime.tasks WHERE id=%s", (ident,)
+                "FROM office_runtime.tasks WHERE unit_id IS NULL AND id=%s", (ident,)
             ).fetchone()
             if row is None:
                 raise LookupError("Tarefa não encontrada")
@@ -47,7 +47,7 @@ class PostgresOffice:
         with self.transaction() as db:
             return db.execute(
                 "SELECT id::text, title, skill, payload, state, agent, result, review "
-                "FROM office_runtime.tasks ORDER BY created_at,id"
+                "FROM office_runtime.tasks WHERE unit_id IS NULL ORDER BY created_at,id"
             ).fetchall()
 
     def save_task(self, task, event, expected=None):
@@ -71,13 +71,13 @@ class PostgresOffice:
                     raise ValueError("Identificador incompatível")
                 current = db.execute(
                     "SELECT id::text,title,skill,payload,state,agent,result,review "
-                    "FROM office_runtime.tasks WHERE id=%s FOR UPDATE", (task["id"],)
+                    "FROM office_runtime.tasks WHERE unit_id IS NULL AND id=%s FOR UPDATE", (task["id"],)
                 ).fetchone()
                 if current is None or any(current[k] != expected[k] for k in fields):
                     raise ConflictError("Tarefa alterada; recarregue antes de repetir")
                 db.execute(
                     "UPDATE office_runtime.tasks SET title=%s,skill=%s,payload=%s,state=%s,"
-                    "agent=%s,result=%s,review=%s,updated_at=now() WHERE id=%s",
+                    "agent=%s,result=%s,review=%s,updated_at=now() WHERE unit_id IS NULL AND id=%s",
                     values[1:] + (values[0],))
             evidence = {k: event[k] for k in ("review", "result") if k in event}
             db.execute(
@@ -89,7 +89,7 @@ class PostgresOffice:
         with self.transaction() as db:
             rows = db.execute(
                 "SELECT task_id::text,actor,action,state,occurred_at,evidence "
-                "FROM office_runtime.events ORDER BY seq"
+                "FROM office_runtime.events WHERE EXISTS (SELECT 1 FROM office_runtime.tasks t WHERE t.id=task_id AND t.unit_id IS NULL) ORDER BY seq"
             ).fetchall()
         return [dict(task_id=r["task_id"], actor=r["actor"], action=r["action"],
                      state=r["state"], at=r["occurred_at"].isoformat(), **r["evidence"]) for r in rows]
@@ -111,7 +111,7 @@ class PostgresOffice:
         with self.transaction() as db:
             result = db.execute(
                 "UPDATE office_runtime.knowledge SET state='approved',reviewer=%s,reviewed_at=now() "
-                "WHERE scope=%s AND id=%s AND state='pending'", (reviewer,scope,ident))
+                "WHERE unit_id IS NULL AND scope=%s AND id=%s AND state='pending'", (reviewer,scope,ident))
             if result.rowcount != 1:
                 raise LookupError("Proposta pendente não encontrada no escopo")
 
@@ -119,7 +119,7 @@ class PostgresOffice:
         with self.transaction() as db:
             rows = db.execute(
                 "SELECT id::text,scope,content,source,state,created_at,reviewer,reviewed_at "
-                "FROM office_runtime.knowledge WHERE scope=%s AND state='approved' "
+                "FROM office_runtime.knowledge WHERE unit_id IS NULL AND scope=%s AND state='approved' "
                 "AND strpos(lower(content),lower(%s))>0 ORDER BY created_at,id", (scope,query)
             ).fetchall()
         for row in rows:
