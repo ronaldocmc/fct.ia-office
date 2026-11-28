@@ -6,6 +6,9 @@ on:
       - 'fctia/persistence/**'
       - 'fctia/brain/**'
       - 'fctia/runtime/**'
+      - 'fctia/security/**'
+      - 'fctia/local_api.py'
+      - 'fctia/tests/**'
       - '.github/workflows/fctia-postgres.yml'
   workflow_dispatch:
 permissions:
