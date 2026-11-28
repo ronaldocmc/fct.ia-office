@@ -31,6 +31,7 @@ class PostgresOffice:
     @contextmanager
     def transaction(self):
         with self._db.transaction():
+            self._db.execute("SELECT set_config('fctia.mode','lab',true), set_config('fctia.unit','',true), set_config('fctia.scope','',true)")
             yield self._db
 
     def get_task(self, ident):
