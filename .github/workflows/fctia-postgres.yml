@@ -50,4 +50,9 @@ jobs:
       - name: Test existing runtime and PostgreSQL
         run: |
           python -m unittest discover -s fctia/tests -v
-          python -m unittest discover -s fctia/persistence/tests -v
+          # The importer intentionally requires an empty target. Qualify it first.
+          python -m unittest discover -s fctia/persistence/tests -p test_postgres.py -v
+          python -m unittest discover -s fctia/persistence/tests -p test_paperclip_runner_integration.py -v
+          python -m unittest discover -s fctia/persistence/tests -p test_rls_boundary.py -v
+          python -m unittest discover -s fctia/persistence/tests -p test_runtime_api.py -v
+          python -m unittest discover -s fctia/persistence/tests -p test_unit_service.py -v
