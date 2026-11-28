@@ -1,0 +1,11 @@
+[Unit]
+Description=Schedule FCT.IA institutional index
+
+[Timer]
+OnBootSec=2min
+OnUnitInactiveSec=5min
+AccuracySec=30s
+Unit=fctia-index.service
+
+[Install]
+WantedBy=timers.target
