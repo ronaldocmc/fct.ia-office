@@ -170,7 +170,15 @@ class UnitIsolation(unittest.TestCase):
         db=PostgresBrain(os.environ["FCTIA_TEST_DSN"])
         try:
             d=Directory(db)
-            s=InstitutionalBrain(db,FixtureModel())
+            model=FixtureModel()
+            if os.getenv("FCTIA_REAL_EMBEDDING_DIR"):
+                from fctia.brain.embeddings import LocalEmbeddings
+                from fctia.brain.model_integrity import verify_model
+                directory=os.environ["FCTIA_REAL_EMBEDDING_DIR"]
+                revision=os.environ["FCTIA_REAL_EMBEDDING_REVISION"]
+                verify_model(directory,revision)
+                model=LocalEmbeddings(directory,revision)
+            s=InstitutionalBrain(db,model)
             suffix=str(uuid4())
             a=d.create_unit("FA"+suffix,"Quatro agentes","departamento")
             issuer="https://test.invalid"
