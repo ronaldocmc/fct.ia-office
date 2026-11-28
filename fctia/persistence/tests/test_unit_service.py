@@ -102,3 +102,99 @@ class UnitIsolation(unittest.TestCase):
             self.assertEqual(s.list_knowledge(*reader),[])
         finally:
             db.close()
+
+    def test_versions_and_experiments(self):
+        from fctia.brain.institutional import InstitutionalBrain
+        class FixtureModel:
+            model_id="fixture-m14-v1"
+            def encode(self,text,kind):
+                return [1.0]+[0.0]*383
+        db=PostgresBrain(os.environ["FCTIA_TEST_DSN"])
+        try:
+            d=Directory(db)
+            s=InstitutionalBrain(db,FixtureModel())
+            suffix=str(uuid4())
+            a=d.create_unit("VA"+suffix,"Versões","departamento")
+            b=d.create_unit("VB"+suffix,"Destinatário","departamento")
+            issuer="https://test.invalid"
+            subject="versions-"+suffix
+            user=d.create_user(issuer,subject,"Fixture")
+            for unit in (a,b):
+                for role in ("secretaria","direcao","agente"):
+                    d.grant(user,unit,role,"documental")
+            owner=(issuer,subject,a,"direcao","documental")
+            curator=(issuer,subject,a,"secretaria","documental")
+            target=(issuer,subject,b,"direcao","documental")
+            old=s.propose(*curator,"Procedimento fictício versão um",True)
+            s.approve(*owner,old)
+            s.index_batch(*owner)
+            s.share(*owner,old,b,"documental","grant")
+            new=s.revise(*curator,old,"Procedimento fictício versão dois",True)["id"]
+            self.assertEqual([r["id"] for r in s.list_knowledge(*owner)],[old])
+            with self.assertRaises(ValueError):
+                s.revise(*curator,old,"Outra revisão",True)
+            first=s.evaluate_retrieval(*owner,"Procedimento",{old:3},1)
+            self.assertEqual(first["methods"]["semantic"]["precision"],1)
+            self.assertEqual(len(s.experiments(*owner)),1)
+            self.assertEqual(s.experiments(*target),[])
+            with self.assertRaises(PermissionError):
+                s.evaluate_retrieval(*curator,"Procedimento",{old:3},1)
+            s.approve(*owner,new)
+            self.assertEqual([r["id"] for r in s.list_knowledge(*owner)],[new])
+            self.assertEqual(s.list_knowledge(*target),[])
+            self.assertEqual(s.semantic(*owner,"Procedimento"),[])
+            self.assertEqual(s.index_batch(*owner)["indexed"],1)
+            self.assertEqual(s.semantic(*owner,"Procedimento")[0]["id"],new)
+            with self.assertRaises(ValueError):
+                s.evaluate_retrieval(*owner,"Procedimento",{old:3},1)
+            second=s.evaluate_retrieval(*owner,"Procedimento",{new:3},1)
+            self.assertNotEqual(first["id"],second["id"])
+            self.assertEqual(len(s.experiments(*owner)),2)
+            self.assertNotIn("rankings",s.experiments(*owner)[0])
+            history={r["id"]:r for r in s.history(*owner)}
+            self.assertIsNotNone(history[old]["retired_at"])
+            self.assertEqual(history[new]["supersedes"],old)
+            with db.transaction() as conn:
+                record=conn.execute("SELECT evidence FROM office_runtime.retrieval_experiments WHERE id=%s",(first["id"],)).fetchone()
+                self.assertEqual(record["evidence"]["rankings"]["semantic"],[old])
+                self.assertEqual(record["evidence"]["relevance"],{old:3})
+        finally:
+            db.close()
+
+    def test_all_four_profiles_retrieve_own_knowledge(self):
+        from fctia.brain.institutional import InstitutionalBrain
+        class FixtureModel:
+            model_id="fixture-four-v1"
+            def encode(self,text,kind):
+                return [1.0]+[0.0]*383
+        db=PostgresBrain(os.environ["FCTIA_TEST_DSN"])
+        try:
+            d=Directory(db)
+            s=InstitutionalBrain(db,FixtureModel())
+            suffix=str(uuid4())
+            a=d.create_unit("FA"+suffix,"Quatro agentes","departamento")
+            issuer="https://test.invalid"
+            subject="four-"+suffix
+            user=d.create_user(issuer,subject,"Fixture")
+            fixtures=[
+                ("coordenador","planejamento",{"objetivo":"Teste","etapas":["Etapa"]}),
+                ("executivo","minuta_email",{"destinatario":"Teste","assunto":"Teste","texto":"Teste"}),
+                ("documental","minuta_oficio",{"destinatario":"Teste","assunto":"Teste","texto":"Teste"}),
+                ("operacional","classificar_solicitacao",{"descricao":"Teste"})]
+            for scope,skill,payload in fixtures:
+                for role in ("secretaria","direcao","agente"):
+                    d.grant(user,a,role,scope)
+                curator=(issuer,subject,a,"secretaria",scope)
+                owner=(issuer,subject,a,"direcao",scope)
+                agent=(issuer,subject,a,"agente",scope)
+                ident=s.propose(*curator,"Referência fictícia "+skill,True)
+                s.approve(*owner,ident)
+                s.index_batch(*owner)
+                task=s.create(*curator,"Teste",skill,{"synthetic":True,**payload})
+                s.transition(*owner,task,"assign")
+                s.transition(*agent,task,"run")
+                result=s.list_tasks(*owner)[0]["result"]
+                self.assertEqual([r["id"] for r in result["context"]],[ident])
+                s.transition(*owner,task,"review",True,"Validado")
+        finally:
+            db.close()
