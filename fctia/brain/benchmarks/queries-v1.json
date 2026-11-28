@@ -1,0 +1,30 @@
+{
+  "version": "1.0.0",
+  "synthetic": true,
+  "queries": [
+    {
+      "id": "Q01",
+      "scope": "coordenador",
+      "query": "Quais etapas compõem o planejamento de uma atividade institucional?",
+      "intent": "planejamento"
+    },
+    {
+      "id": "Q02",
+      "scope": "executivo",
+      "query": "Como preparar uma minuta de mensagem institucional?",
+      "intent": "minuta_email"
+    },
+    {
+      "id": "Q03",
+      "scope": "documental",
+      "query": "Quais informações devem constar de um ofício?",
+      "intent": "minuta_oficio"
+    },
+    {
+      "id": "Q04",
+      "scope": "operacional",
+      "query": "Como classificar uma solicitação de manutenção?",
+      "intent": "classificar_solicitacao"
+    }
+  ]
+}
