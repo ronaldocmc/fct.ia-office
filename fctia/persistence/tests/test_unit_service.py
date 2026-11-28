@@ -48,3 +48,57 @@ class UnitIsolation(unittest.TestCase):
                 s.list_tasks(issuer,subject,a,"direcao","documental")
         finally:
             db.close()
+
+    def test_brain_learning_and_sharing(self):
+        from fctia.brain.institutional import InstitutionalBrain
+        class FixtureModel:
+            model_id="fixture-model-v1"
+            def encode(self,text,kind):
+                return [1.0]+[0.0]*383
+        db=PostgresBrain(os.environ["FCTIA_TEST_DSN"])
+        try:
+            d=Directory(db)
+            s=InstitutionalBrain(db,FixtureModel())
+            suffix=str(uuid4())
+            a=d.create_unit("LA"+suffix,"Origem","departamento")
+            b=d.create_unit("LB"+suffix,"Destino","departamento")
+            issuer="https://test.invalid"
+            subject="learning-"+suffix
+            user=d.create_user(issuer,subject,"Fixture")
+            for unit in (a,b):
+                for role in ("secretaria","direcao","agente"):
+                    d.grant(user,unit,role,"documental")
+            owner=(issuer,subject,a,"direcao","documental")
+            reader=(issuer,subject,b,"agente","documental")
+            curator=(issuer,subject,a,"secretaria","documental")
+            task=s.create(*curator,"Teste","minuta_oficio",
+                {"synthetic":True,"destinatario":"Teste","assunto":"Teste","texto":"Teste"})
+            with self.assertRaises(LookupError):
+                s.learn(*curator,task,"Referência minuta_oficio")
+            s.transition(*owner,task,"assign")
+            s.transition(issuer,subject,a,"agente","documental",task,"run")
+            s.transition(*owner,task,"review",True,"Validado")
+            learned=s.learn(*curator,task,"Referência minuta_oficio")
+            ident=learned["id"]
+            self.assertFalse(s.learn(*curator,task,"Referência minuta_oficio")["created"])
+            self.assertEqual(s.pending(*owner)[0]["task_id"],task)
+            self.assertEqual(s.index_batch(*owner)["indexed"],0)
+            with self.assertRaises(LookupError):
+                s.share(*owner,ident,b,"documental","grant")
+            s.approve(*owner,ident)
+            self.assertEqual(s.index_batch(*owner)["indexed"],1)
+            self.assertEqual(s.index_batch(*owner)["indexed"],0)
+            self.assertEqual(s.semantic(*reader,"referência"),[])
+            self.assertTrue(s.share(*owner,ident,b,"documental","grant")["changed"])
+            self.assertFalse(s.share(*owner,ident,b,"documental","grant")["changed"])
+            self.assertEqual(s.semantic(*reader,"referência")[0]["id"],ident)
+            self.assertEqual(s.list_knowledge(*reader)[0]["id"],ident)
+            with self.assertRaises(PermissionError):
+                s.share(*reader,ident,a,"executivo","grant")
+            with self.assertRaises(LookupError):
+                s.share(issuer,subject,b,"direcao","documental",ident,a,"executivo","grant")
+            self.assertTrue(s.share(*owner,ident,b,"documental","revoke")["changed"])
+            self.assertEqual(s.semantic(*reader,"referência"),[])
+            self.assertEqual(s.list_knowledge(*reader),[])
+        finally:
+            db.close()
