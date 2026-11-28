@@ -7,36 +7,36 @@
       "module": "M01",
       "requirement": "Cadastrar uma organização",
       "version": "0.1",
-      "status": "pendente",
-      "coverage": "não verificada",
+      "status": "parcial",
+      "coverage": "experimental",
       "strategy": "avaliar Paperclip e adaptadores",
-      "evidence": null,
-      "acceptance_test": null,
-      "validation_result": null
+      "evidence": "fctia/templates/organization-v01.json; fctia/deploy/provision.py",
+      "acceptance_test": "test_organization.py; test_provision.py",
+      "validation_result": "Modelo experimental e provisionamento simulado; sem ativação real"
     },
     {
       "id": "RF02",
       "module": "M01",
       "requirement": "Criar departamentos e equipes",
       "version": "0.1",
-      "status": "pendente",
-      "coverage": "não verificada",
+      "status": "parcial",
+      "coverage": "experimental",
       "strategy": "avaliar Paperclip e adaptadores",
-      "evidence": null,
-      "acceptance_test": null,
-      "validation_result": null
+      "evidence": "fctia/security/directory.py; fctia/persistence/migrations/versions/0003_identity.py",
+      "acceptance_test": "test_context_policy.py (política apenas)",
+      "validation_result": "Diretório experimental; falta interface e isolamento por unidade"
     },
     {
       "id": "RF03",
       "module": "M01",
       "requirement": "Definir hierarquias",
       "version": "0.1",
-      "status": "pendente",
-      "coverage": "não verificada",
+      "status": "parcial",
+      "coverage": "experimental",
       "strategy": "avaliar Paperclip e adaptadores",
-      "evidence": null,
-      "acceptance_test": null,
-      "validation_result": null
+      "evidence": "fctia/templates/organization-v01.json; fctia/deploy/provision.py",
+      "acceptance_test": "test_organization.py; test_provision.py",
+      "validation_result": "Modelo experimental e provisionamento simulado; sem ativação real"
     },
     {
       "id": "RF04",
@@ -55,12 +55,12 @@
       "module": "M01",
       "requirement": "Definir responsabilidades",
       "version": "0.1",
-      "status": "pendente",
-      "coverage": "não verificada",
+      "status": "parcial",
+      "coverage": "experimental",
       "strategy": "avaliar Paperclip e adaptadores",
-      "evidence": null,
-      "acceptance_test": null,
-      "validation_result": null
+      "evidence": "fctia/templates/organization-v01.json; fctia/deploy/provision.py",
+      "acceptance_test": "test_organization.py; test_provision.py",
+      "validation_result": "Modelo experimental e provisionamento simulado; sem ativação real"
     },
     {
       "id": "RF06",
@@ -79,48 +79,48 @@
       "module": "M02",
       "requirement": "Cadastrar novos agentes",
       "version": "0.1–0.2",
-      "status": "pendente",
-      "coverage": "não verificada",
+      "status": "parcial",
+      "coverage": "experimental",
       "strategy": "avaliar Paperclip e adaptadores",
-      "evidence": null,
-      "acceptance_test": null,
-      "validation_result": null
+      "evidence": "fctia/templates/organization-v01.json; fctia/deploy/provision.py",
+      "acceptance_test": "test_organization.py; test_provision.py",
+      "validation_result": "Modelo experimental e provisionamento simulado; sem ativação real"
     },
     {
       "id": "RF08",
       "module": "M02",
       "requirement": "Definir nome, avatar e função",
       "version": "0.1–0.2",
-      "status": "pendente",
-      "coverage": "não verificada",
+      "status": "parcial",
+      "coverage": "experimental",
       "strategy": "avaliar Paperclip e adaptadores",
-      "evidence": null,
-      "acceptance_test": null,
-      "validation_result": null
+      "evidence": "fctia/templates/organization-v01.json; fctia/deploy/provision.py",
+      "acceptance_test": "test_organization.py; test_provision.py",
+      "validation_result": "Modelo experimental e provisionamento simulado; sem ativação real"
     },
     {
       "id": "RF09",
       "module": "M02",
       "requirement": "Configurar instruções e comportamento",
       "version": "0.1–0.2",
-      "status": "pendente",
-      "coverage": "não verificada",
+      "status": "parcial",
+      "coverage": "experimental",
       "strategy": "avaliar Paperclip e adaptadores",
-      "evidence": null,
-      "acceptance_test": null,
-      "validation_result": null
+      "evidence": "fctia/templates/organization-v01.json; fctia/deploy/provision.py",
+      "acceptance_test": "test_organization.py; test_provision.py",
+      "validation_result": "Modelo experimental e provisionamento simulado; sem ativação real"
     },
     {
       "id": "RF10",
       "module": "M02",
       "requirement": "Associar skills",
       "version": "0.1–0.2",
-      "status": "pendente",
-      "coverage": "não verificada",
+      "status": "parcial",
+      "coverage": "experimental",
       "strategy": "avaliar Paperclip e adaptadores",
-      "evidence": null,
-      "acceptance_test": null,
-      "validation_result": null
+      "evidence": "fctia/templates/organization-v01.json; fctia/deploy/provision.py",
+      "acceptance_test": "test_organization.py; test_provision.py",
+      "validation_result": "Modelo experimental e provisionamento simulado; sem ativação real"
     },
     {
       "id": "RF11",
@@ -151,12 +151,12 @@
       "module": "M02",
       "requirement": "Configurar permissões",
       "version": "0.1–0.2",
-      "status": "pendente",
-      "coverage": "não verificada",
+      "status": "parcial",
+      "coverage": "experimental",
       "strategy": "avaliar Paperclip e adaptadores",
-      "evidence": null,
-      "acceptance_test": null,
-      "validation_result": null
+      "evidence": "fctia/templates/organization-v01.json; fctia/deploy/provision.py",
+      "acceptance_test": "test_organization.py; test_provision.py",
+      "validation_result": "Modelo experimental e provisionamento simulado; sem ativação real"
     },
     {
       "id": "RF14",
@@ -295,12 +295,12 @@
       "module": "M04",
       "requirement": "Criar tarefas manualmente",
       "version": "0.1",
-      "status": "pendente",
-      "coverage": "não verificada",
+      "status": "parcial",
+      "coverage": "experimental",
       "strategy": "avaliar Paperclip e adaptadores",
-      "evidence": null,
-      "acceptance_test": null,
-      "validation_result": null
+      "evidence": "fctia/runtime/tasks.py; fctia/runtime/postgres_engine.py; fctia/web/office.js",
+      "acceptance_test": "test_tasks.py; test_runtime_api.py",
+      "validation_result": "Ciclo local experimental; novos testes integrados pendentes"
     },
     {
       "id": "RF26",
@@ -319,12 +319,12 @@
       "module": "M04",
       "requirement": "Atribuir responsáveis",
       "version": "0.1",
-      "status": "pendente",
-      "coverage": "não verificada",
+      "status": "parcial",
+      "coverage": "experimental",
       "strategy": "avaliar Paperclip e adaptadores",
-      "evidence": null,
-      "acceptance_test": null,
-      "validation_result": null
+      "evidence": "fctia/runtime/tasks.py; fctia/runtime/postgres_engine.py; fctia/web/office.js",
+      "acceptance_test": "test_tasks.py; test_runtime_api.py",
+      "validation_result": "Ciclo local experimental; novos testes integrados pendentes"
     },
     {
       "id": "RF28",
@@ -367,60 +367,60 @@
       "module": "M04",
       "requirement": "Delegar atividades",
       "version": "0.1",
-      "status": "pendente",
-      "coverage": "não verificada",
+      "status": "parcial",
+      "coverage": "experimental",
       "strategy": "avaliar Paperclip e adaptadores",
-      "evidence": null,
-      "acceptance_test": null,
-      "validation_result": null
+      "evidence": "fctia/runtime/tasks.py; fctia/runtime/postgres_engine.py; fctia/web/office.js",
+      "acceptance_test": "test_tasks.py; test_runtime_api.py",
+      "validation_result": "Ciclo local experimental; novos testes integrados pendentes"
     },
     {
       "id": "RF32",
       "module": "M04",
       "requirement": "Acompanhar estados de execução",
       "version": "0.1",
-      "status": "pendente",
-      "coverage": "não verificada",
+      "status": "parcial",
+      "coverage": "experimental",
       "strategy": "avaliar Paperclip e adaptadores",
-      "evidence": null,
-      "acceptance_test": null,
-      "validation_result": null
+      "evidence": "fctia/runtime/tasks.py; fctia/runtime/postgres_engine.py; fctia/web/office.js",
+      "acceptance_test": "test_tasks.py; test_runtime_api.py",
+      "validation_result": "Ciclo local experimental; novos testes integrados pendentes"
     },
     {
       "id": "RF33",
       "module": "M04",
       "requirement": "Registrar resultados",
       "version": "0.1",
-      "status": "pendente",
-      "coverage": "não verificada",
+      "status": "parcial",
+      "coverage": "experimental",
       "strategy": "avaliar Paperclip e adaptadores",
-      "evidence": null,
-      "acceptance_test": null,
-      "validation_result": null
+      "evidence": "fctia/runtime/tasks.py; fctia/runtime/postgres_engine.py; fctia/web/office.js",
+      "acceptance_test": "test_tasks.py; test_runtime_api.py",
+      "validation_result": "Ciclo local experimental; novos testes integrados pendentes"
     },
     {
       "id": "RF34",
       "module": "M04",
       "requirement": "Consultar histórico de execução",
       "version": "0.1",
-      "status": "pendente",
-      "coverage": "não verificada",
+      "status": "parcial",
+      "coverage": "experimental",
       "strategy": "avaliar Paperclip e adaptadores",
-      "evidence": null,
-      "acceptance_test": null,
-      "validation_result": null
+      "evidence": "fctia/runtime/tasks.py; fctia/runtime/postgres_engine.py; fctia/web/office.js",
+      "acceptance_test": "test_tasks.py; test_runtime_api.py",
+      "validation_result": "Ciclo local experimental; novos testes integrados pendentes"
     },
     {
       "id": "RF35",
       "module": "M04",
       "requirement": "Reexecutar atividades",
       "version": "0.1",
-      "status": "pendente",
-      "coverage": "não verificada",
+      "status": "parcial",
+      "coverage": "experimental",
       "strategy": "avaliar Paperclip e adaptadores",
-      "evidence": null,
-      "acceptance_test": null,
-      "validation_result": null
+      "evidence": "fctia/runtime/tasks.py; fctia/runtime/postgres_engine.py; fctia/web/office.js",
+      "acceptance_test": "test_tasks.py; test_runtime_api.py",
+      "validation_result": "Ciclo local experimental; novos testes integrados pendentes"
     },
     {
       "id": "RF36",
@@ -439,60 +439,60 @@
       "module": "M05",
       "requirement": "Definir ações que necessitam aprovação",
       "version": "0.3",
-      "status": "pendente",
-      "coverage": "não verificada",
+      "status": "parcial",
+      "coverage": "experimental",
       "strategy": "avaliar Paperclip e adaptadores",
-      "evidence": null,
-      "acceptance_test": null,
-      "validation_result": null
+      "evidence": "fctia/runtime/tasks.py; fctia/runtime/postgres_engine.py; fctia/web/office.js",
+      "acceptance_test": "test_tasks.py; test_runtime_api.py",
+      "validation_result": "Ciclo local experimental; novos testes integrados pendentes"
     },
     {
       "id": "RF38",
       "module": "M05",
       "requirement": "Centralizar solicitações de aprovação",
       "version": "0.3",
-      "status": "pendente",
-      "coverage": "não verificada",
+      "status": "parcial",
+      "coverage": "experimental",
       "strategy": "avaliar Paperclip e adaptadores",
-      "evidence": null,
-      "acceptance_test": null,
-      "validation_result": null
+      "evidence": "fctia/runtime/tasks.py; fctia/runtime/postgres_engine.py; fctia/web/office.js",
+      "acceptance_test": "test_tasks.py; test_runtime_api.py",
+      "validation_result": "Ciclo local experimental; novos testes integrados pendentes"
     },
     {
       "id": "RF39",
       "module": "M05",
       "requirement": "Aprovar ou rejeitar atividades",
       "version": "0.3",
-      "status": "pendente",
-      "coverage": "não verificada",
+      "status": "parcial",
+      "coverage": "experimental",
       "strategy": "avaliar Paperclip e adaptadores",
-      "evidence": null,
-      "acceptance_test": null,
-      "validation_result": null
+      "evidence": "fctia/runtime/tasks.py; fctia/runtime/postgres_engine.py; fctia/web/office.js",
+      "acceptance_test": "test_tasks.py; test_runtime_api.py",
+      "validation_result": "Ciclo local experimental; novos testes integrados pendentes"
     },
     {
       "id": "RF40",
       "module": "M05",
       "requirement": "Solicitar correções",
       "version": "0.3",
-      "status": "pendente",
-      "coverage": "não verificada",
+      "status": "parcial",
+      "coverage": "experimental",
       "strategy": "avaliar Paperclip e adaptadores",
-      "evidence": null,
-      "acceptance_test": null,
-      "validation_result": null
+      "evidence": "fctia/runtime/tasks.py; fctia/runtime/postgres_engine.py; fctia/web/office.js",
+      "acceptance_test": "test_tasks.py; test_runtime_api.py",
+      "validation_result": "Ciclo local experimental; novos testes integrados pendentes"
     },
     {
       "id": "RF41",
       "module": "M05",
       "requirement": "Registrar decisões humanas",
       "version": "0.3",
-      "status": "pendente",
-      "coverage": "não verificada",
+      "status": "parcial",
+      "coverage": "experimental",
       "strategy": "avaliar Paperclip e adaptadores",
-      "evidence": null,
-      "acceptance_test": null,
-      "validation_result": null
+      "evidence": "fctia/runtime/tasks.py; fctia/runtime/postgres_engine.py; fctia/web/office.js",
+      "acceptance_test": "test_tasks.py; test_runtime_api.py",
+      "validation_result": "Ciclo local experimental; novos testes integrados pendentes"
     },
     {
       "id": "RF42",
@@ -511,12 +511,12 @@
       "module": "M06",
       "requirement": "Cadastrar conhecimentos manualmente",
       "version": "0.4–0.5",
-      "status": "pendente",
-      "coverage": "não verificada",
+      "status": "parcial",
+      "coverage": "experimental",
       "strategy": "avaliar extensão Brain",
-      "evidence": null,
-      "acceptance_test": null,
-      "validation_result": null
+      "evidence": "fctia/brain/postgres_store.py; fctia/brain/index_worker.py; fctia/web/office.js",
+      "acceptance_test": "test_postgres.py; test_runtime_api.py",
+      "validation_result": "Busca vetorial testada com vetores sintéticos; modelo real e UI pendentes de homologação"
     },
     {
       "id": "RF44",
@@ -559,48 +559,48 @@
       "module": "M06",
       "requirement": "Receber conhecimentos propostos pelos agentes",
       "version": "0.4–0.5",
-      "status": "pendente",
-      "coverage": "não verificada",
+      "status": "parcial",
+      "coverage": "experimental",
       "strategy": "avaliar extensão Brain",
-      "evidence": null,
-      "acceptance_test": null,
-      "validation_result": null
+      "evidence": "fctia/brain/postgres_store.py; fctia/brain/index_worker.py; fctia/web/office.js",
+      "acceptance_test": "test_postgres.py; test_runtime_api.py",
+      "validation_result": "Busca vetorial testada com vetores sintéticos; modelo real e UI pendentes de homologação"
     },
     {
       "id": "RF48",
       "module": "M06",
       "requirement": "Validar conhecimentos antes da incorporação",
       "version": "0.4–0.5",
-      "status": "pendente",
-      "coverage": "não verificada",
+      "status": "parcial",
+      "coverage": "experimental",
       "strategy": "avaliar extensão Brain",
-      "evidence": null,
-      "acceptance_test": null,
-      "validation_result": null
+      "evidence": "fctia/brain/postgres_store.py; fctia/brain/index_worker.py; fctia/web/office.js",
+      "acceptance_test": "test_postgres.py; test_runtime_api.py",
+      "validation_result": "Busca vetorial testada com vetores sintéticos; modelo real e UI pendentes de homologação"
     },
     {
       "id": "RF49",
       "module": "M06",
       "requirement": "Classificar conhecimentos por área",
       "version": "0.4–0.5",
-      "status": "pendente",
-      "coverage": "não verificada",
+      "status": "parcial",
+      "coverage": "experimental",
       "strategy": "avaliar extensão Brain",
-      "evidence": null,
-      "acceptance_test": null,
-      "validation_result": null
+      "evidence": "fctia/brain/postgres_store.py; fctia/brain/index_worker.py; fctia/web/office.js",
+      "acceptance_test": "test_postgres.py; test_runtime_api.py",
+      "validation_result": "Busca vetorial testada com vetores sintéticos; modelo real e UI pendentes de homologação"
     },
     {
       "id": "RF50",
       "module": "M06",
       "requirement": "Realizar busca textual e semântica",
       "version": "0.4–0.5",
-      "status": "pendente",
-      "coverage": "não verificada",
+      "status": "parcial",
+      "coverage": "experimental",
       "strategy": "avaliar extensão Brain",
-      "evidence": null,
-      "acceptance_test": null,
-      "validation_result": null
+      "evidence": "fctia/brain/postgres_store.py; fctia/brain/index_worker.py; fctia/web/office.js",
+      "acceptance_test": "test_postgres.py; test_runtime_api.py",
+      "validation_result": "Busca vetorial testada com vetores sintéticos; modelo real e UI pendentes de homologação"
     },
     {
       "id": "RF51",
@@ -619,24 +619,24 @@
       "module": "M06",
       "requirement": "Visualizar conhecimentos em lista",
       "version": "0.4–0.5",
-      "status": "pendente",
-      "coverage": "não verificada",
+      "status": "parcial",
+      "coverage": "experimental",
       "strategy": "avaliar extensão Brain",
-      "evidence": null,
-      "acceptance_test": null,
-      "validation_result": null
+      "evidence": "fctia/brain/postgres_store.py; fctia/brain/index_worker.py; fctia/web/office.js",
+      "acceptance_test": "test_postgres.py; test_runtime_api.py",
+      "validation_result": "Busca vetorial testada com vetores sintéticos; modelo real e UI pendentes de homologação"
     },
     {
       "id": "RF53",
       "module": "M06",
       "requirement": "Visualizar conhecimentos em mapa gráfico",
       "version": "0.4–0.5",
-      "status": "pendente",
-      "coverage": "não verificada",
+      "status": "parcial",
+      "coverage": "experimental",
       "strategy": "avaliar extensão Brain",
-      "evidence": null,
-      "acceptance_test": null,
-      "validation_result": null
+      "evidence": "fctia/brain/postgres_store.py; fctia/brain/index_worker.py; fctia/web/office.js",
+      "acceptance_test": "test_postgres.py; test_runtime_api.py",
+      "validation_result": "Busca vetorial testada com vetores sintéticos; modelo real e UI pendentes de homologação"
     },
     {
       "id": "RF54",
@@ -667,24 +667,24 @@
       "module": "M06",
       "requirement": "Registrar origem e histórico do conhecimento",
       "version": "0.4–0.5",
-      "status": "pendente",
-      "coverage": "não verificada",
+      "status": "parcial",
+      "coverage": "experimental",
       "strategy": "avaliar extensão Brain",
-      "evidence": null,
-      "acceptance_test": null,
-      "validation_result": null
+      "evidence": "fctia/brain/postgres_store.py; fctia/brain/index_worker.py; fctia/web/office.js",
+      "acceptance_test": "test_postgres.py; test_runtime_api.py",
+      "validation_result": "Busca vetorial testada com vetores sintéticos; modelo real e UI pendentes de homologação"
     },
     {
       "id": "RF57",
       "module": "M07",
       "requirement": "Registrar experiências de execução",
       "version": "0.2–0.4",
-      "status": "pendente",
-      "coverage": "não verificada",
+      "status": "parcial",
+      "coverage": "experimental",
       "strategy": "avaliar Paperclip e adaptadores",
-      "evidence": null,
-      "acceptance_test": null,
-      "validation_result": null
+      "evidence": "fctia/runtime/tasks.py; fctia/runtime/postgres_engine.py; fctia/web/office.js",
+      "acceptance_test": "test_tasks.py; test_runtime_api.py",
+      "validation_result": "Ciclo local experimental; novos testes integrados pendentes"
     },
     {
       "id": "RF58",
@@ -727,12 +727,12 @@
       "module": "M07",
       "requirement": "Aprovar aprendizagens",
       "version": "0.2–0.4",
-      "status": "pendente",
-      "coverage": "não verificada",
+      "status": "parcial",
+      "coverage": "experimental",
       "strategy": "avaliar Paperclip e adaptadores",
-      "evidence": null,
-      "acceptance_test": null,
-      "validation_result": null
+      "evidence": "fctia/brain/postgres_store.py; fctia/brain/index_worker.py; fctia/web/office.js",
+      "acceptance_test": "test_postgres.py; test_runtime_api.py",
+      "validation_result": "Busca vetorial testada com vetores sintéticos; modelo real e UI pendentes de homologação"
     },
     {
       "id": "RF62",
@@ -943,36 +943,36 @@
       "module": "M10",
       "requirement": "Monitorar agentes ativos",
       "version": "0.1–1.0",
-      "status": "pendente",
-      "coverage": "não verificada",
+      "status": "parcial",
+      "coverage": "experimental",
       "strategy": "avaliar Paperclip e adaptadores",
-      "evidence": null,
-      "acceptance_test": null,
-      "validation_result": null
+      "evidence": "fctia/runtime/tasks.py; fctia/runtime/postgres_engine.py; fctia/web/office.js",
+      "acceptance_test": "test_tasks.py; test_runtime_api.py",
+      "validation_result": "Ciclo local experimental; novos testes integrados pendentes"
     },
     {
       "id": "RF80",
       "module": "M10",
       "requirement": "Visualizar atividades em execução",
       "version": "0.1–1.0",
-      "status": "pendente",
-      "coverage": "não verificada",
+      "status": "parcial",
+      "coverage": "experimental",
       "strategy": "avaliar Paperclip e adaptadores",
-      "evidence": null,
-      "acceptance_test": null,
-      "validation_result": null
+      "evidence": "fctia/runtime/tasks.py; fctia/runtime/postgres_engine.py; fctia/web/office.js",
+      "acceptance_test": "test_tasks.py; test_runtime_api.py",
+      "validation_result": "Ciclo local experimental; novos testes integrados pendentes"
     },
     {
       "id": "RF81",
       "module": "M10",
       "requirement": "Consultar logs",
       "version": "0.1–1.0",
-      "status": "pendente",
-      "coverage": "não verificada",
+      "status": "parcial",
+      "coverage": "experimental",
       "strategy": "avaliar Paperclip e adaptadores",
-      "evidence": null,
-      "acceptance_test": null,
-      "validation_result": null
+      "evidence": "fctia/runtime/tasks.py; fctia/runtime/postgres_engine.py; fctia/web/office.js",
+      "acceptance_test": "test_tasks.py; test_runtime_api.py",
+      "validation_result": "Ciclo local experimental; novos testes integrados pendentes"
     },
     {
       "id": "RF82",
@@ -1015,24 +1015,24 @@
       "module": "M10",
       "requirement": "Auditar ações",
       "version": "0.1–1.0",
-      "status": "pendente",
-      "coverage": "não verificada",
+      "status": "parcial",
+      "coverage": "experimental",
       "strategy": "avaliar Paperclip e adaptadores",
-      "evidence": null,
-      "acceptance_test": null,
-      "validation_result": null
+      "evidence": "fctia/runtime/tasks.py; fctia/runtime/postgres_engine.py; fctia/web/office.js",
+      "acceptance_test": "test_tasks.py; test_runtime_api.py",
+      "validation_result": "Ciclo local experimental; novos testes integrados pendentes"
     },
     {
       "id": "RF86",
       "module": "M10",
       "requirement": "Gerenciar usuários e permissões",
       "version": "0.1–1.0",
-      "status": "pendente",
-      "coverage": "não verificada",
+      "status": "parcial",
+      "coverage": "experimental",
       "strategy": "avaliar Paperclip e adaptadores",
-      "evidence": null,
-      "acceptance_test": null,
-      "validation_result": null
+      "evidence": "fctia/security/directory.py; fctia/persistence/migrations/versions/0003_identity.py",
+      "acceptance_test": "test_context_policy.py (política apenas)",
+      "validation_result": "Diretório experimental; falta interface e isolamento por unidade"
     },
     {
       "id": "RF87",
@@ -1044,6 +1044,128 @@
       "strategy": "avaliar Paperclip e adaptadores",
       "evidence": null,
       "acceptance_test": null,
+      "validation_result": null
+    }
+  ],
+  "non_functional_requirements": [
+    {
+      "id": "RNF01",
+      "requirement": "Autenticação",
+      "acceptance_test": "Usuário não autenticado não acessa dados nem operações protegidas.",
+      "status": "parcial",
+      "evidence": "fctia/security/oidc.py; fctia/local_api.py",
+      "validation_result": "Evidência de implementação parcial; homologação institucional pendente"
+    },
+    {
+      "id": "RNF02",
+      "requirement": "Autorização",
+      "acceptance_test": "Usuário e agente sem permissão recebem recusa na API; teste negativo por papel.",
+      "status": "parcial",
+      "evidence": "fctia/security/scoped_api.py; fctia/security/policy.py",
+      "validation_result": "Evidência de implementação parcial; homologação institucional pendente"
+    },
+    {
+      "id": "RNF03",
+      "requirement": "Isolamento",
+      "acceptance_test": "Dados pessoais, organizacionais e de outras instâncias não aparecem em consultas não autorizadas.",
+      "status": "parcial",
+      "evidence": "fctia/security/directory.py (isolamento por unidade ainda não implementado)",
+      "validation_result": "Evidência de implementação parcial; homologação institucional pendente"
+    },
+    {
+      "id": "RNF04",
+      "requirement": "Segredos",
+      "acceptance_test": "Credenciais não são versionadas, expostas na interface nem registradas em logs; usar referências protegidas.",
+      "status": "parcial",
+      "evidence": "fctia/deploy/install-private.sh",
+      "validation_result": "Evidência de implementação parcial; homologação institucional pendente"
+    },
+    {
+      "id": "RNF05",
+      "requirement": "Privacidade",
+      "acceptance_test": "Dados fictícios na fase experimental; dados reais apenas após análise de finalidade, base legal e autorização.",
+      "status": "parcial",
+      "evidence": "fctia/runtime/skills.py",
+      "validation_result": "Evidência de implementação parcial; homologação institucional pendente"
+    },
+    {
+      "id": "RNF06",
+      "requirement": "Auditoria",
+      "acceptance_test": "Ação relevante registra ator, instante, objeto e resultado, sem expor segredos.",
+      "status": "parcial",
+      "evidence": "fctia/persistence/postgres.py",
+      "validation_result": "Evidência de implementação parcial; homologação institucional pendente"
+    },
+    {
+      "id": "RNF07",
+      "requirement": "Supervisão",
+      "acceptance_test": "Ações externas ou de alto impacto bloqueadas até política e autorização adequadas; teste de recusa.",
+      "status": "parcial",
+      "evidence": "fctia/runtime/tasks.py",
+      "validation_result": "Evidência de implementação parcial; homologação institucional pendente"
+    },
+    {
+      "id": "RNF08",
+      "requirement": "Persistência",
+      "acceptance_test": "Banco e conta dedicados; acesso sem privilégios administrativos; nenhum acesso ao banco Core.",
+      "status": "parcial",
+      "evidence": "fctia/deploy/runtime-lab.compose.yml",
+      "validation_result": "Evidência de implementação parcial; homologação institucional pendente"
+    },
+    {
+      "id": "RNF09",
+      "requirement": "Recuperação",
+      "acceptance_test": "Backup e restauração testados em ambiente isolado antes de uso real.",
+      "status": "pendente",
+      "evidence": null,
+      "validation_result": null
+    },
+    {
+      "id": "RNF10",
+      "requirement": "Custos",
+      "acceptance_test": "Limites de execução e orçamento definidos e testados antes de habilitar agentes autônomos.",
+      "status": "pendente",
+      "evidence": null,
+      "validation_result": null
+    },
+    {
+      "id": "RNF11",
+      "requirement": "Telemetria",
+      "acceptance_test": "Telemetria opcional externa desativada e configuração verificada.",
+      "status": "parcial",
+      "evidence": "fctia/deploy/compose.yml",
+      "validation_result": "Evidência de implementação parcial; homologação institucional pendente"
+    },
+    {
+      "id": "RNF12",
+      "requirement": "Implantação",
+      "acceptance_test": "Acesso inicial privado e autenticado; sem exposição pública ou alteração de serviços existentes.",
+      "status": "parcial",
+      "evidence": "fctia/deploy/compose.yml",
+      "validation_result": "Evidência de implementação parcial; homologação institucional pendente"
+    },
+    {
+      "id": "RNF13",
+      "requirement": "Reprodutibilidade",
+      "acceptance_test": "Registrar revisão upstream, versões, configuração sem segredos e instruções de instalação.",
+      "status": "parcial",
+      "evidence": "fctia/persistence/README.md",
+      "validation_result": "Evidência de implementação parcial; homologação institucional pendente"
+    },
+    {
+      "id": "RNF14",
+      "requirement": "Compatibilidade",
+      "acceptance_test": "Executar testes de regressão upstream aplicáveis e registrar resultados.",
+      "status": "pendente",
+      "evidence": null,
+      "validation_result": null
+    },
+    {
+      "id": "RNF15",
+      "requirement": "Desempenho",
+      "acceptance_test": "Medir latência, concorrência, CPU, memória e custo; metas serão definidas após baseline.",
+      "status": "pendente",
+      "evidence": null,
       "validation_result": null
     }
   ]
