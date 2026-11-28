@@ -2,12 +2,14 @@
 from .admin_service import AdminService
 from .unit_service import UnitService
 from .paperclip_service import PaperclipService
+from fctia.brain.institutional import InstitutionalBrain
 
 class InstitutionalAPI:
-    def __init__(self, verifier, repository):
+    def __init__(self, verifier, repository, model=None):
         self.verifier=verifier
         self.admin=AdminService(repository)
-        self.units=UnitService(repository)
+        self.units=UnitService(repository, model=model)
+        self.brain=InstitutionalBrain(repository, model)
         self.paperclip=PaperclipService(repository)
 
     def dispatch(self, token, method, path, data=None):
@@ -30,6 +32,10 @@ class InstitutionalAPI:
             return self.paperclip.bind(*args,data["id"],data["company_id"],data["issue_id"],data["agent_id"])
         if path=="/api/paperclip/observe":
             return self.paperclip.observe(*args,data["id"])
+        if path=="/api/brain/semantic":
+            return self.brain.semantic(*args,data["query"],data.get("limit",10))
+        if path=="/api/brain/index":
+            return self.brain.index_batch(*args,data.get("limit",25))
         if path=="/api/unit/tasks":
             return self.units.list_tasks(*args)
         if path=="/api/unit/knowledge":
