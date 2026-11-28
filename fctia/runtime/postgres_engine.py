@@ -57,6 +57,10 @@ class PostgresTaskEngine(TaskEngine):
             self._context = self.context_provider.retrieve(task["agent"], task["title"], task["payload"])
         return super().run(task_id)
 
+    def execute_skill(self, task):
+        from .skills import execute
+        return execute(task["skill"], task["payload"], context=self._context)
+
     def review(self, task_id, approve, reviewer, comment):
         return self._perform(super().review, task_id, task_id, approve, reviewer, comment)
 
