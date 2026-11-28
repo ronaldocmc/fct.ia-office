@@ -32,6 +32,10 @@ class InstitutionalAPI:
             return self.paperclip.bind(*args,data["id"],data["company_id"],data["issue_id"],data["agent_id"])
         if path=="/api/paperclip/observe":
             return self.paperclip.observe(*args,data["id"])
+        if path=="/api/brain/revise":
+            return self.brain.revise(*args,data["id"],data["content"],data.get("synthetic",False))
+        if path=="/api/brain/history":
+            return self.brain.history(*args)
         if path=="/api/brain/share":
             return self.brain.share(*args,data["id"],data["target_unit"],data["target_scope"],data["operation"])
         if path=="/api/brain/shares":
