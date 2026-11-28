@@ -32,6 +32,8 @@ class Office:
         if not isinstance(data, dict):
             raise ValueError("Objeto JSON obrigatório")
         if method == "GET":
+            if parts == ["api","brain","status"]:
+                return {"postgres":self.postgres,"semantic":bool(self.postgres and self.context.embeddings)}
             if parts == ["api","agents"]: return list(self.engine.profiles.values())
             if parts == ["api","tasks"]: return self.engine.list_tasks() if self.postgres else list(self.engine.tasks.values())
             if parts == ["api","events"]: return self.engine.list_events() if self.postgres else self.engine.events
@@ -62,6 +64,15 @@ class Office:
             if parts == ["api","brain","pending"]:
                 return [row for scope in self.engine.profiles for row in self.brain.pending(scope)] if self.postgres else [dict(r) for r in self.brain.db.execute("SELECT * FROM knowledge WHERE state='pending' ORDER BY created_at")]
         if method == "POST":
+            if parts == ["api","brain","semantic"]:
+                if not self.postgres or not self.context.embeddings: raise ValueError("Modelo local indisponível")
+                if data["scope"] not in self.engine.profiles: raise ValueError("Escopo inválido")
+                model=self.context.embeddings
+                return self.brain.semantic_search(data["scope"],model.model_id,model.encode(data["query"]),10)
+            if parts == ["api","brain","index"]:
+                if not self.postgres or not self.context.embeddings: raise ValueError("Modelo local indisponível")
+                from .brain.index_worker import index_batch
+                return index_batch(self.brain,self.context.embeddings)
             if parts == ["api","tasks"]:
                 return self.engine.create(data["title"],data["skill"],data["payload"])
             if len(parts)==4 and parts[:2]==["api","tasks"]:
