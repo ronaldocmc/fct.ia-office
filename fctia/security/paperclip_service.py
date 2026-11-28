@@ -32,3 +32,15 @@ class PaperclipService(UnitService):
             db.execute("""INSERT INTO office_runtime.paperclip_sync(task_id,actor,office_state)
                 VALUES (%s,%s,%s)""",(row["task_id"],issuer+"#"+subject,row["state"]))
             return row
+
+    def resolve_issue(self,issuer,subject,unit,role,scope,company_id,issue_id,agent_id):
+        company_id,issue_id,agent_id=map(lambda v:str(UUID(v)),(company_id,issue_id,agent_id))
+        with self.repository.transaction() as db:
+            unit=self._authorize(db,issuer,subject,unit,role,scope,"task.run")
+            row=db.execute("""SELECT t.id::text AS task_id,t.state
+                FROM office_runtime.tasks t JOIN office_runtime.paperclip_links p ON p.task_id=t.id
+                WHERE t.unit_id=%s AND t.agent=%s AND p.company_id=%s AND p.issue_id=%s AND p.agent_id=%s""",
+                (unit,scope,company_id,issue_id,agent_id)).fetchone()
+            if not row:
+                raise LookupError("Linked task not found")
+            return row
