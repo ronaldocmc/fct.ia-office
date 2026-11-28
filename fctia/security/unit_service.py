@@ -41,7 +41,7 @@ class UnitService:
     def list_knowledge(self,issuer,subject,unit,role,scope,query=""):
         with self.repository.transaction() as db:
             unit=self._authorize(db,issuer,subject,unit,role,scope,"brain.read")
-            return db.execute("""SELECT id::text,content,source,reviewer
+            return db.execute("""SELECT k.id::text,k.content,k.source,k.reviewer,k.unit_id::text AS owner_unit,k.scope AS owner_scope,k.supersedes::text,k.reviewed_at::text
             FROM office_runtime.knowledge k WHERE ((k.unit_id=%s AND k.scope=%s) OR EXISTS (SELECT 1 FROM office_runtime.knowledge_shares s JOIN office_runtime.units u ON u.id=s.owner_unit AND u.active WHERE s.knowledge_id=k.id AND s.owner_unit=k.unit_id AND s.owner_scope=k.scope AND s.target_unit=%s AND s.target_scope=%s AND s.revoked_at IS NULL)) AND state='approved' AND k.retired_at IS NULL
             AND strpos(lower(content),lower(%s))>0 ORDER BY created_at,id LIMIT 100""",(unit,scope,unit,scope,query)).fetchall()
 
