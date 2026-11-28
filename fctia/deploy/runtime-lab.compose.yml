@@ -1,0 +1,19 @@
+# Run only on an authorized experimental host.
+# Separate from Paperclip and Core; no published database port.
+services:
+  runtime-db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_DB: fctia_office_runtime
+      POSTGRES_USER: office_bootstrap
+      POSTGRES_PASSWORD: ${FCTIA_RUNTIME_BOOTSTRAP_PASSWORD:?required}
+    volumes:
+      - runtime-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U office_bootstrap -d fctia_office_runtime"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+volumes:
+  runtime-db-data:
