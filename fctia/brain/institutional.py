@@ -6,7 +6,7 @@ def search_context(db,unit,scope,model,query,limit=5):
     if type(limit) is not int or not 1<=limit<=25:
         raise ValueError("Invalid limit")
     vector=vector_literal(model.encode(query,"query"))
-    return db.execute("""SELECT k.id::text,k.content,k.source,k.reviewer,
+    return db.execute("""SELECT k.id::text,k.content,k.source,k.reviewer,k.unit_id::text AS owner_unit,k.scope AS owner_scope,k.supersedes::text,
         k.reviewed_at::text,e.model,e.content_sha256,
         1-(e.embedding OPERATOR(public.<=>) %s::public.vector) AS similarity
         FROM office_runtime.knowledge k JOIN office_runtime.embeddings e ON e.knowledge_id=k.id
@@ -152,10 +152,12 @@ class InstitutionalBrain(UnitService):
     def history(self,issuer,subject,unit,role,scope):
         with self.repository.transaction() as db:
             unit=self._authorize(db,issuer,subject,unit,role,scope,"brain.approve")
-            return db.execute("""SELECT id::text,supersedes::text,content,source,state,reviewer,
-                created_at::text,reviewed_at::text,retired_at::text,retired_by
-                FROM office_runtime.knowledge WHERE unit_id=%s AND scope=%s
-                ORDER BY created_at DESC,id LIMIT 100""",(unit,scope)).fetchall()
+            return db.execute("""SELECT k.id::text,k.supersedes::text,k.content,k.source,k.state,k.reviewer,
+                k.created_at::text,k.reviewed_at::text,k.retired_at::text,k.retired_by,
+                k.unit_id::text AS owner_unit,k.scope AS owner_scope,o.task_id::text,o.author,
+                encode(sha256(convert_to(k.content,'UTF8')),'hex') AS content_sha256
+                FROM office_runtime.knowledge k LEFT JOIN office_runtime.knowledge_origins o ON o.knowledge_id=k.id
+                WHERE k.unit_id=%s AND k.scope=%s ORDER BY k.created_at DESC,k.id LIMIT 100""",(unit,scope)).fetchall()
 
     def dashboard(self,issuer,subject,unit,role,scope):
         with self.repository.transaction() as db:
