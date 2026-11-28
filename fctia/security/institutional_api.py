@@ -34,6 +34,8 @@ class InstitutionalAPI:
             return self.paperclip.bind(*args,data["id"],data["company_id"],data["issue_id"],data["agent_id"])
         if path=="/api/paperclip/observe":
             return self.paperclip.observe(*args,data["id"])
+        if path=="/api/brain/experiments":
+            return self.brain.experiments(*args)
         if path=="/api/brain/evaluate":
             return self.brain.evaluate_retrieval(*args,data["query"],data["relevance"],data.get("k",5))
         if path=="/api/brain/dashboard":
