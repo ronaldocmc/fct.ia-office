@@ -25,7 +25,7 @@ def compare(lexical,semantic,query,relevance,k=5):
     start=perf_counter()
     hybrid=fuse(left,right,k)
     fusion_ms=(perf_counter()-start)*1000
-    return {"k":k,"judged":len(relevance),"methods":{
+    return {"k":k,"judged":len(relevance),"rankings":{"lexical":left,"semantic":right,"hybrid":hybrid},"methods":{
         "lexical":{**evaluate(left,relevance,k),"latency_ms":lexical_ms},
         "semantic":{**evaluate(right,relevance,k),"latency_ms":semantic_ms},
         "hybrid":{**evaluate(hybrid,relevance,k),"latency_ms":lexical_ms+semantic_ms+fusion_ms}}}
