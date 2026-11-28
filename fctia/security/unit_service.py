@@ -8,8 +8,9 @@ from fctia.runtime.skills import execute
 from datetime import datetime, timezone
 
 class UnitService:
-    def __init__(self, repository):
+    def __init__(self, repository, model=None):
         self.repository=repository
+        self.model=model
 
     def _authorize(self, db, issuer, subject, unit, role, scope, action):
         unit=str(UUID(unit))
@@ -93,6 +94,13 @@ class UnitService:
                     WHERE unit_id=%s AND scope=%s AND state='approved'
                     AND strpos(lower(content),lower(%s))>0 ORDER BY created_at,id LIMIT 5""",
                     (unit,scope,row["skill"])).fetchall()
+                if self.model is not None:
+                    from fctia.brain.institutional import search_context
+                    import json
+                    query=(row["skill"]+" "+json.dumps(row["payload"],ensure_ascii=False))[:16000]
+                    semantic=search_context(db,unit,scope,self.model,query,5)
+                    if semantic:
+                        refs=semantic
                 result=execute(row["skill"],row["payload"],context=refs)
                 state="awaiting_review"; review=None
             elif operation=="review" and row["state"]=="awaiting_review":
