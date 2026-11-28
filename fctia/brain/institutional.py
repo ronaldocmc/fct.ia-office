@@ -228,3 +228,18 @@ class InstitutionalBrain(UnitService):
                 FROM office_runtime.retrieval_experiments WHERE unit_id=%s AND scope=%s
                 ORDER BY created_at DESC,id LIMIT 50""",(unit,scope)).fetchall()
 
+
+    def experiment_summary(self,issuer,subject,unit,role,scope):
+        from .experiment import summarize_runs
+        rows=self.experiments(issuer,subject,unit,role,scope)
+        return {"groups":summarize_runs(rows),"window":len(rows),
+                "interpretation":"descriptive run means; corpus and judgments may differ"}
+
+    def benchmark_queries(self,issuer,subject,unit,role,scope):
+        from pathlib import Path
+        import json
+        with self.repository.transaction() as db:
+            self._authorize(db,issuer,subject,unit,role,scope,"brain.approve")
+            data=json.loads((Path(__file__).parent/"benchmarks"/"queries-v1.json").read_text(encoding="utf-8"))
+            return {"version":data["version"],"synthetic":True,
+                    "queries":[q for q in data["queries"] if q["scope"]==scope]}
