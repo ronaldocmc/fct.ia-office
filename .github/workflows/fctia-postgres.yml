@@ -8,6 +8,8 @@ on:
       - 'fctia/runtime/**'
       - 'fctia/security/**'
       - 'fctia/local_api.py'
+      - 'fctia/web/**'
+      - 'fctia/deploy/**'
       - 'fctia/tests/**'
       - '.github/workflows/fctia-postgres.yml'
   workflow_dispatch:
@@ -47,6 +49,10 @@ jobs:
         run: |
           alembic -c fctia/persistence/alembic.ini upgrade head
           alembic -c fctia/persistence/alembic.ini current
+      - name: Check institutional browser scripts
+        run: |
+          node --check fctia/web/institutional/admin.js
+          node --check fctia/web/institutional/brain.js
       - name: Test existing runtime and PostgreSQL
         run: |
           python -m unittest discover -s fctia/tests -v
