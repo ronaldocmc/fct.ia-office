@@ -42,7 +42,30 @@ if(ctx.role==="direcao"){for(const r of await api("/api/brain/pending")){const c
 if(view==="shares"){el("h2","Gestão de compartilhamentos");const a=el("article");const id=field(a,"UUID do conhecimento"),unit=field(a,"UUID da unidade destinatária"),scope=field(a,"Perfil destinatário","select");for(const s of ["coordenador","executivo","documental","operacional"])el("option",s,scope);for(const [operation,label] of [["grant","Conceder acesso"],["revoke","Revogar acesso"]])button(a,label,async()=>{confirmAction(label+" para a unidade e perfil informados?");await api("/api/brain/share",{id:id.value,target_unit:unit.value,target_scope:scope.value,operation});await render();});for(const r of await api("/api/brain/shares"))record(root,r);}
 if(view==="history"){el("h2","Versões e proveniência");if(ctx.role==="secretaria"||ctx.role==="servicos"){const a=el("article"),id=field(a,"UUID da versão vigente"),content=field(a,"Novo conteúdo fictício","textarea");button(a,"Propor revisão",async()=>{confirmAction("Criar revisão pendente?");const r=await api("/api/brain/revise",{id:id.value,content:requireText(content.value),synthetic:true});status.textContent="Revisão registrada: "+r.id;});}else{const rows=await api("/api/brain/history");provenance(root,rows);for(const r of rows)record(root,r);}}
 if(view==="index"){el("h2","Monitoramento da indexação");const d=await api("/api/brain/dashboard");el("p","Modelo: "+(d.model||"Não configurado"));el("p",d.indexed+" de "+d.current+" conhecimentos próprios vigentes indexados.");if(ctx.role==="direcao")button(root,"Indexar lote",async()=>{const r=await api("/api/brain/index",{limit:10});await render();status.textContent=r.indexed+" conhecimentos indexados neste lote.";});}
-if(view==="quality"){el("h2","Qualidade da recuperação");const d=await api("/api/brain/dashboard");el("p","Precision@K, Recall@K, MRR@K e NDCG@K: "+(d.quality===null?"avaliação experimental ainda não registrada.":JSON.stringify(d.quality)));el("p","Cobertura de indexação: "+(d.coverage===null?"indisponível":(100*d.coverage).toFixed(1)+"%"));}}
+if(view==="quality"){
+el("h2","Central de avaliação experimental");
+const d=await api("/api/brain/dashboard");
+el("p","Modelo: "+(d.model||"Não configurado"));
+el("p","Cobertura de indexação: "+(d.coverage===null?"indisponível":(100*d.coverage).toFixed(1)+"%"));
+if(ctx.role!=="direcao"){el("p","A execução de avaliações é reservada à direção autorizada.");return;}
+if(!d.model){el("p","Configure o modelo local antes de executar comparações.");return;}
+const a=el("article");const q=field(a,"Consulta experimental (dados fictícios)");
+q.maxLength=1000;const cutoff=field(a,"K","select");
+for(const n of [1,3,5,10,20,25]){const o=el("option",String(n),cutoff);o.value=String(n);}cutoff.value="5";
+el("p","Classifique cada conhecimento: 0 = irrelevante; 1 = pouco relevante; 2 = relevante; 3 = altamente relevante. Deixe sem julgamento quando não souber. Julgamentos parciais limitam a interpretação das métricas.",a);
+const candidates=await api("/api/unit/knowledge");const grades=new Map();
+el("p","Corpus de julgamento: até 100 conhecimentos autorizados e vigentes.",a);
+for(const r of candidates){const row=el("details",undefined,a);el("summary",r.content.slice(0,140),row);el("p",r.content,row);el("small",r.id,row);const select=field(row,"Grau de relevância","select");for(const [v,t] of [["","Não julgado"],["0","0 — Irrelevante"],["1","1 — Pouco relevante"],["2","2 — Relevante"],["3","3 — Altamente relevante"]]){const o=el("option",t,select);o.value=v;}grades.set(r.id,select);}
+const results=el("article");button(a,"Executar comparação",async()=>{
+const relevance={};for(const [id,s] of grades){if(s.value!=="")relevance[id]=Number(s.value);}
+if(!Object.values(relevance).some(v=>v>0))throw Error("Julgue pelo menos um conhecimento como relevante.");
+const r=await api("/api/brain/evaluate",{query:requireText(q.value),k:Number(cutoff.value),relevance});
+results.replaceChildren();el("h3","Resultado experimental",results);el("p","Modelo: "+r.model+" · K="+r.k+" · julgamentos="+r.judged,results);
+const table=el("table",undefined,results);const head=el("thead",undefined,table);const hr=el("tr",undefined,head);for(const label of ["Método","Precision","Recall","MRR","NDCG","Não julgados","Latência (ms)"])el("th",label,hr);
+const body=el("tbody",undefined,table);for(const [method,m] of Object.entries(r.methods)){const tr=el("tr",undefined,body);el("th",method,tr);for(const key of ["precision","recall","mrr","ndcg","unjudged","latency_ms"])el("td",Number(m[key]).toFixed(key==="unjudged"?0:3),tr);}
+el("p","Recall calculado sobre os julgamentos informados; itens não julgados tratados como não relevantes. Resultados desta sessão não são persistidos.",results);
+});
+}}
 $("brain-connect").addEventListener("click",()=>act(async()=>{
 session=null;credentials="";contexts=[];root.replaceChildren();$("brain-workspace").hidden=true;
 const picker=$("brain-context");picker.replaceChildren();picker.disabled=true;
