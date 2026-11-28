@@ -23,7 +23,7 @@ def digest(content):
 class PostgresBrain(PostgresOffice):
     def pending(self, scope):
         with self.transaction() as db:
-            rows=db.execute("SELECT id::text,scope,content,source,state,created_at FROM office_runtime.knowledge WHERE scope=%s AND state='pending' ORDER BY created_at,id",(scope,)).fetchall()
+            rows=db.execute("SELECT id::text,scope,content,source,state,created_at FROM office_runtime.knowledge WHERE unit_id IS NULL AND scope=%s AND state='pending' ORDER BY created_at,id",(scope,)).fetchall()
         for row in rows:
             row["created_at"]=row["created_at"].isoformat()
         return rows
@@ -33,7 +33,7 @@ class PostgresBrain(PostgresOffice):
             raise ValueError("Versioned model identifier required")
         v=vector_literal(values)
         with self.transaction() as db:
-            row=db.execute("SELECT content FROM office_runtime.knowledge WHERE scope=%s AND id=%s AND state='approved' FOR UPDATE",(scope,ident)).fetchone()
+            row=db.execute("SELECT content FROM office_runtime.knowledge WHERE unit_id IS NULL AND scope=%s AND id=%s AND state='approved' FOR UPDATE",(scope,ident)).fetchone()
             if row is None:
                 raise LookupError("Approved knowledge not found")
             if digest(row["content"]) != content_sha256:
@@ -53,7 +53,7 @@ class PostgresBrain(PostgresOffice):
             rows=db.execute("""SELECT k.id::text,k.scope,k.content,k.source,e.content_sha256,
                 1-(e.embedding OPERATOR(public.<=>) %s::public.vector) AS similarity
                 FROM office_runtime.knowledge k JOIN office_runtime.embeddings e ON k.id=e.knowledge_id
-                WHERE k.scope=%s AND k.state='approved' AND e.model=%s
+                WHERE k.unit_id IS NULL AND k.scope=%s AND k.state='approved' AND e.model=%s
                 AND e.content_sha256=encode(sha256(convert_to(k.content,'UTF8')),'hex')
                 ORDER BY e.embedding OPERATOR(public.<=>) %s::public.vector,k.id LIMIT %s""",
                 (v,scope,model,v,limit)).fetchall()
