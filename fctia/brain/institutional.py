@@ -10,10 +10,10 @@ def search_context(db,unit,scope,model,query,limit=5):
         k.reviewed_at::text,e.model,e.content_sha256,
         1-(e.embedding OPERATOR(public.<=>) %s::public.vector) AS similarity
         FROM office_runtime.knowledge k JOIN office_runtime.embeddings e ON e.knowledge_id=k.id
-        WHERE k.unit_id=%s AND k.scope=%s AND k.state='approved' AND e.model=%s
+        WHERE ((k.unit_id=%s AND k.scope=%s) OR EXISTS (SELECT 1 FROM office_runtime.knowledge_shares s JOIN office_runtime.units u ON u.id=s.owner_unit AND u.active WHERE s.knowledge_id=k.id AND s.owner_unit=k.unit_id AND s.owner_scope=k.scope AND s.target_unit=%s AND s.target_scope=%s AND s.revoked_at IS NULL)) AND k.state='approved' AND e.model=%s
         AND e.content_sha256=encode(sha256(convert_to(k.content,'UTF8')),'hex')
         ORDER BY e.embedding OPERATOR(public.<=>) %s::public.vector,k.id LIMIT %s""",
-        (vector,unit,scope,model.model_id,vector,limit)).fetchall()
+        (vector,unit,scope,unit,scope,model.model_id,vector,limit)).fetchall()
 
 class InstitutionalBrain(UnitService):
     def __init__(self,repository,model=None):
