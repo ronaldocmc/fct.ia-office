@@ -1,0 +1,48 @@
+"""Local semantic retrieval, scoped to approved knowledge in a single unit/profile."""
+from .postgres_store import vector_literal,digest
+from fctia.security.unit_service import UnitService
+
+def search_context(db,unit,scope,model,query,limit=5):
+    if type(limit) is not int or not 1<=limit<=25:
+        raise ValueError("Invalid limit")
+    vector=vector_literal(model.encode(query,"query"))
+    return db.execute("""SELECT k.id::text,k.content,k.source,k.reviewer,
+        k.reviewed_at::text,e.model,e.content_sha256,
+        1-(e.embedding OPERATOR(public.<=>) %s::public.vector) AS similarity
+        FROM office_runtime.knowledge k JOIN office_runtime.embeddings e ON e.knowledge_id=k.id
+        WHERE k.unit_id=%s AND k.scope=%s AND k.state='approved' AND e.model=%s
+        AND e.content_sha256=encode(sha256(convert_to(k.content,'UTF8')),'hex')
+        ORDER BY e.embedding OPERATOR(public.<=>) %s::public.vector,k.id LIMIT %s""",
+        (vector,unit,scope,model.model_id,vector,limit)).fetchall()
+
+class InstitutionalBrain(UnitService):
+    def __init__(self,repository,model=None):
+        super().__init__(repository)
+        self.model=model
+
+    def semantic(self,issuer,subject,unit,role,scope,query,limit=10):
+        if self.model is None:
+            raise ValueError("Local embedding model unavailable")
+        with self.repository.transaction() as db:
+            unit=self._authorize(db,issuer,subject,unit,role,scope,"brain.read")
+            return search_context(db,unit,scope,self.model,query,limit)
+
+    def index_batch(self,issuer,subject,unit,role,scope,limit=25):
+        if self.model is None or type(limit) is not int or not 1<=limit<=100:
+            raise ValueError("Model and valid batch size required")
+        with self.repository.transaction() as db:
+            unit=self._authorize(db,issuer,subject,unit,role,scope,"brain.approve")
+            rows=db.execute("""SELECT k.id::text,k.content FROM office_runtime.knowledge k
+                LEFT JOIN office_runtime.embeddings e ON e.knowledge_id=k.id AND e.model=%s
+                WHERE k.unit_id=%s AND k.scope=%s AND k.state='approved'
+                AND (e.knowledge_id IS NULL OR e.content_sha256<>encode(sha256(convert_to(k.content,'UTF8')),'hex'))
+                ORDER BY k.created_at,k.id LIMIT %s FOR UPDATE OF k SKIP LOCKED""",
+                (self.model.model_id,unit,scope,limit)).fetchall()
+            for row in rows:
+                vector=vector_literal(self.model.encode(row["content"],"passage"))
+                db.execute("""INSERT INTO office_runtime.embeddings(knowledge_id,model,content_sha256,embedding)
+                    VALUES (%s,%s,%s,%s::public.vector)
+                    ON CONFLICT(knowledge_id,model) DO UPDATE SET content_sha256=excluded.content_sha256,
+                    embedding=excluded.embedding,created_at=now()""",
+                    (row["id"],self.model.model_id,digest(row["content"]),vector))
+            return {"indexed":len(rows),"model":self.model.model_id}
