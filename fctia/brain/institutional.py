@@ -46,3 +46,38 @@ class InstitutionalBrain(UnitService):
                     embedding=excluded.embedding,created_at=now()""",
                     (row["id"],self.model.model_id,digest(row["content"]),vector))
             return {"indexed":len(rows),"model":self.model.model_id}
+
+    def learn(self,issuer,subject,unit,role,scope,task_id,content):
+        from uuid import UUID,uuid4
+        if not isinstance(content,str) or not content.strip() or len(content)>16000:
+            raise ValueError("Curated content required")
+        task_id=str(UUID(task_id))
+        with self.repository.transaction() as db:
+            unit=self._authorize(db,issuer,subject,unit,role,scope,"brain.propose")
+            task=db.execute("""SELECT id FROM office_runtime.tasks
+                WHERE id=%s AND unit_id=%s AND agent=%s AND state='approved'
+                AND payload->>'synthetic'='true' FOR UPDATE""",(task_id,unit,scope)).fetchone()
+            if not task:
+                raise LookupError("Approved synthetic task required")
+            existing=db.execute("""SELECT knowledge_id::text,content_sha256
+                FROM office_runtime.knowledge_origins WHERE task_id=%s""",(task_id,)).fetchone()
+            fingerprint=digest(content)
+            if existing:
+                if existing["content_sha256"]!=fingerprint:
+                    raise ValueError("Existing curated version differs; review required")
+                return {"id":existing["knowledge_id"],"created":False}
+            ident=str(uuid4())
+            db.execute("""INSERT INTO office_runtime.knowledge(id,unit_id,scope,content,source,state,created_at)
+                VALUES (%s,%s,%s,%s,%s,'pending',now())""",(ident,unit,scope,content,"task:"+task_id))
+            db.execute("""INSERT INTO office_runtime.knowledge_origins(knowledge_id,task_id,author,content_sha256)
+                VALUES (%s,%s,%s,%s)""",(ident,task_id,issuer+"#"+subject,fingerprint))
+            return {"id":ident,"created":True}
+
+    def pending(self,issuer,subject,unit,role,scope):
+        with self.repository.transaction() as db:
+            unit=self._authorize(db,issuer,subject,unit,role,scope,"brain.approve")
+            return db.execute("""SELECT k.id::text,k.content,k.source,k.created_at::text,
+                o.task_id::text,o.author,o.content_sha256
+                FROM office_runtime.knowledge k LEFT JOIN office_runtime.knowledge_origins o ON o.knowledge_id=k.id
+                WHERE k.unit_id=%s AND k.scope=%s AND k.state='pending'
+                ORDER BY k.created_at,k.id LIMIT 100""",(unit,scope)).fetchall()
