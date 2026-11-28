@@ -48,6 +48,10 @@ const d=await api("/api/brain/dashboard");
 el("p","Modelo: "+(d.model||"Não configurado"));
 el("p","Cobertura de indexação: "+(d.coverage===null?"indisponível":(100*d.coverage).toFixed(1)+"%"));
 if(ctx.role!=="direcao"){el("p","A execução de avaliações é reservada à direção autorizada.");return;}
+const history=el("article");el("h3","Histórico de experimentos",history);
+const historyRows=el("div",undefined,history);
+async function refreshExperiments(){historyRows.replaceChildren();const rows=await api("/api/brain/experiments");if(!rows.length)el("p","Nenhum experimento registrado.",historyRows);for(const r of rows){const detail=el("details",undefined,historyRows);el("summary",r.created_at+" · "+r.model+" · K="+r.k,detail);el("p","Identificador: "+r.id+" · julgamentos: "+r.judged,detail);const table=el("table",undefined,detail);const h=el("tr",undefined,table);for(const label of ["Método","Precision","Recall","MRR","NDCG","Latência (ms)"])el("th",label,h);for(const [name,m] of Object.entries(r.methods)){const tr=el("tr",undefined,table);el("th",name,tr);for(const key of ["precision","recall","mrr","ndcg","latency_ms"])el("td",Number(m[key]).toFixed(3),tr);}}}
+await refreshExperiments();
 if(!d.model){el("p","Configure o modelo local antes de executar comparações.");return;}
 const a=el("article");const q=field(a,"Consulta experimental (dados fictícios)");
 q.maxLength=1000;const cutoff=field(a,"K","select");
@@ -63,7 +67,7 @@ const r=await api("/api/brain/evaluate",{query:requireText(q.value),k:Number(cut
 results.replaceChildren();el("h3","Resultado experimental",results);el("p","Modelo: "+r.model+" · K="+r.k+" · julgamentos="+r.judged,results);
 const table=el("table",undefined,results);const head=el("thead",undefined,table);const hr=el("tr",undefined,head);for(const label of ["Método","Precision","Recall","MRR","NDCG","Não julgados","Latência (ms)"])el("th",label,hr);
 const body=el("tbody",undefined,table);for(const [method,m] of Object.entries(r.methods)){const tr=el("tr",undefined,body);el("th",method,tr);for(const key of ["precision","recall","mrr","ndcg","unjudged","latency_ms"])el("td",Number(m[key]).toFixed(key==="unjudged"?0:3),tr);}
-el("p","Recall calculado sobre os julgamentos informados; itens não julgados tratados como não relevantes. Resultados desta sessão não são persistidos.",results);
+el("p","Recall calculado sobre os julgamentos informados; itens não julgados tratados como não relevantes. Experimento registrado no histórico.",results);await refreshExperiments();
 });
 }}
 $("brain-connect").addEventListener("click",()=>act(async()=>{
