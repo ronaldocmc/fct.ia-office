@@ -1,12 +1,14 @@
 """Experimental authenticated dispatcher. No use of the unrestricted local API."""
 from .admin_service import AdminService
 from .unit_service import UnitService
+from .paperclip_service import PaperclipService
 
 class InstitutionalAPI:
     def __init__(self, verifier, repository):
         self.verifier=verifier
         self.admin=AdminService(repository)
         self.units=UnitService(repository)
+        self.paperclip=PaperclipService(repository)
 
     def dispatch(self, token, method, path, data=None):
         if not token:
@@ -22,6 +24,10 @@ class InstitutionalAPI:
         if method!="POST":
             raise LookupError("Unknown route")
         args=(issuer,subject,data["unit"],data["role"],data["scope"])
+        if path=="/api/paperclip/bind":
+            return self.paperclip.bind(*args,data["id"],data["company_id"],data["issue_id"],data["agent_id"])
+        if path=="/api/paperclip/observe":
+            return self.paperclip.observe(*args,data["id"])
         if path=="/api/unit/tasks":
             return self.units.list_tasks(*args)
         if path=="/api/unit/knowledge":
