@@ -34,8 +34,8 @@ class UnitService:
         with self.repository.transaction() as db:
             unit=self._authorize(db,issuer,subject,unit,role,scope,"brain.read")
             return db.execute("""SELECT id::text,content,source,reviewer
-            FROM office_runtime.knowledge WHERE unit_id=%s AND scope=%s AND state='approved'
-            AND strpos(lower(content),lower(%s))>0 ORDER BY created_at,id LIMIT 100""",(unit,scope,query)).fetchall()
+            FROM office_runtime.knowledge k WHERE ((k.unit_id=%s AND k.scope=%s) OR EXISTS (SELECT 1 FROM office_runtime.knowledge_shares s JOIN office_runtime.units u ON u.id=s.owner_unit AND u.active WHERE s.knowledge_id=k.id AND s.owner_unit=k.unit_id AND s.owner_scope=k.scope AND s.target_unit=%s AND s.target_scope=%s AND s.revoked_at IS NULL)) AND state='approved'
+            AND strpos(lower(content),lower(%s))>0 ORDER BY created_at,id LIMIT 100""",(unit,scope,unit,scope,query)).fetchall()
 
     def propose(self,issuer,subject,unit,role,scope,content,synthetic=False):
         if synthetic is not True or not isinstance(content,str) or not content.strip() or len(content)>16000:
@@ -90,10 +90,10 @@ class UnitService:
             if operation=="assign" and row["state"]=="created":
                 state="assigned"; result=None; review=None
             elif operation=="run" and row["state"]=="assigned":
-                refs=db.execute("""SELECT id::text,source,content FROM office_runtime.knowledge
-                    WHERE unit_id=%s AND scope=%s AND state='approved'
+                refs=db.execute("""SELECT id::text,source,content FROM office_runtime.knowledge k
+                    WHERE ((k.unit_id=%s AND k.scope=%s) OR EXISTS (SELECT 1 FROM office_runtime.knowledge_shares s JOIN office_runtime.units u ON u.id=s.owner_unit AND u.active WHERE s.knowledge_id=k.id AND s.owner_unit=k.unit_id AND s.owner_scope=k.scope AND s.target_unit=%s AND s.target_scope=%s AND s.revoked_at IS NULL)) AND state='approved'
                     AND strpos(lower(content),lower(%s))>0 ORDER BY created_at,id LIMIT 5""",
-                    (unit,scope,row["skill"])).fetchall()
+                    (unit,scope,unit,scope,row["skill"])).fetchall()
                 if self.model is not None:
                     from fctia.brain.institutional import search_context
                     import json
