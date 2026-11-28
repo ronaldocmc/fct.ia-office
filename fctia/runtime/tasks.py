@@ -63,6 +63,9 @@ class TaskEngine:
         self._record(task, "coordenador-demo", "assigned")
         return deepcopy(task)
 
+    def execute_skill(self, task):
+        return execute(task["skill"], task["payload"])
+
     def run(self, task_id):
         task = self.tasks[task_id]
         if task["state"] != "assigned":
@@ -70,7 +73,7 @@ class TaskEngine:
         task["state"] = "running"
         self._record(task, task["agent"], "started")
         try:
-            result = execute(task["skill"], task["payload"])
+            result = self.execute_skill(task)
             if result.get("requires_human_review") is not True or result.get("external_action") is not False:
                 raise ValueError("Resultado viola política experimental")
         except Exception:
