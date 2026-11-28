@@ -1,0 +1,20 @@
+[Unit]
+Description=FCT.IA Office institutional index (experimental)
+After=network.target
+ConditionPathExists=/etc/fctia-office/index.env
+
+[Service]
+Type=oneshot
+User=fctia-index
+Group=fctia-index
+WorkingDirectory=/opt/fctia-office/release
+EnvironmentFile=/etc/fctia-office/index.env
+LoadCredential=access-token:/etc/fctia-office/index-token
+ExecStart=/opt/fctia-office/venv/bin/python -m fctia.brain.institutional_worker
+TimeoutStartSec=240
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+RestrictAddressFamilies=AF_UNIX AF_INET
