@@ -52,9 +52,21 @@ const history=el("article");el("h3","Histórico de experimentos",history);
 const historyRows=el("div",undefined,history);
 async function refreshExperiments(){historyRows.replaceChildren();const rows=await api("/api/brain/experiments");if(!rows.length)el("p","Nenhum experimento registrado.",historyRows);for(const r of rows){const detail=el("details",undefined,historyRows);el("summary",r.created_at+" · "+r.model+" · K="+r.k,detail);el("p","Identificador: "+r.id+" · julgamentos: "+r.judged,detail);const table=el("table",undefined,detail);const h=el("tr",undefined,table);for(const label of ["Método","Precision","Recall","MRR","NDCG","Latência (ms)"])el("th",label,h);for(const [name,m] of Object.entries(r.methods)){const tr=el("tr",undefined,table);el("th",name,tr);for(const key of ["precision","recall","mrr","ndcg","latency_ms"])el("td",Number(m[key]).toFixed(3),tr);}}}
 await refreshExperiments();
+const summary=await api("/api/brain/experiment-summary");
+const overview=el("article");el("h3","Consolidação dos experimentos",overview);
+el("p",summary.window+" execuções recentes. Médias descritivas; corpus e julgamentos podem variar.",overview);
+for(const group of summary.groups){const section=el("details",undefined,overview);el("summary",group.model+" · K="+group.k+" · "+group.runs+" execuções",section);
+const table=el("table",undefined,section);const head=el("tr",undefined,table);for(const label of ["Método","Precision","Recall","MRR","NDCG","Latência (ms)"])el("th",label,head);
+for(const [name,m] of Object.entries(group.methods)){const tr=el("tr",undefined,table);el("th",name,tr);for(const key of ["precision","recall","mrr","ndcg","latency_ms"])el("td",Number(m[key]).toFixed(3),tr);}}
 if(!d.model){el("p","Configure o modelo local antes de executar comparações.");return;}
 const a=el("article");const q=field(a,"Consulta experimental (dados fictícios)");
-q.maxLength=1000;const cutoff=field(a,"K","select");
+q.maxLength=1000;
+const catalog=await api("/api/brain/benchmark-queries");
+const catalogPicker=field(a,"Biblioteca experimental v"+catalog.version,"select");
+const blank=el("option","Consulta livre",catalogPicker);blank.value="";
+for(const item of catalog.queries){const option=el("option",item.id+" — "+item.intent,catalogPicker);option.value=item.id;}
+catalogPicker.addEventListener("change",()=>{const item=catalog.queries.find(x=>x.id===catalogPicker.value);if(item)q.value=item.query;});
+const cutoff=field(a,"K","select");
 for(const n of [1,3,5,10,20,25]){const o=el("option",String(n),cutoff);o.value=String(n);}cutoff.value="5";
 el("p","Classifique cada conhecimento: 0 = irrelevante; 1 = pouco relevante; 2 = relevante; 3 = altamente relevante. Deixe sem julgamento quando não souber. Julgamentos parciais limitam a interpretação das métricas.",a);
 const candidates=await api("/api/unit/knowledge");const grades=new Map();
