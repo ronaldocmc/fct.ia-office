@@ -15,14 +15,18 @@ class OIDCVerifier:
             raise ValueError("Audience required")
         self.issuer,self.audience,self.mapping=issuer,audience,mapping
         self.keys=PyJWKClient(jwks_url,timeout=5)
-    def verify(self, token):
+    def verify_identity(self, token):
         import jwt
         key=self.keys.get_signing_key_from_jwt(token)
         claims=jwt.decode(token,key.key,algorithms=["RS256"],issuer=self.issuer,audience=self.audience,
                           options={"require":["exp","iss","aud","sub","iat"]})
         if not isinstance(claims["sub"],str) or not claims["sub"]:
             raise PermissionError("Invalid subject")
-        entry=self.mapping.get((claims["iss"],claims["sub"]))
+        return claims["iss"],claims["sub"]
+
+    def verify(self, token):
+        issuer,subject=self.verify_identity(token)
+        entry=self.mapping.get((issuer,subject))
         if not entry or entry["role"] not in ROLE_ACTIONS:
             raise PermissionError("Institutional identity not provisioned")
-        return Principal(claims["iss"],claims["sub"],entry["role"],frozenset(entry["scopes"]))
+        return Principal(issuer,subject,entry["role"],frozenset(entry["scopes"]))
