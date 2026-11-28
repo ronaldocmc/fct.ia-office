@@ -1,5 +1,6 @@
 """Single-user local laboratory. Never expose this server on a network."""
 import argparse
+import os
 import hmac
 import json
 import secrets
@@ -10,9 +11,20 @@ from .runtime.tasks import TaskEngine
 from .brain.store import Brain
 
 class Office:
-    def __init__(self, brain_path=":memory:"):
-        self.brain = Brain(brain_path)
-        self.engine = TaskEngine(self.brain.db)
+    def __init__(self, brain_path=":memory:", postgres_dsn=None, embeddings=None):
+        self.postgres = postgres_dsn is not None
+        if self.postgres:
+            from .brain.postgres_store import PostgresBrain
+            from .brain.context import ContextProvider
+            from .runtime.postgres_engine import PostgresTaskEngine
+            self.brain = PostgresBrain(postgres_dsn)
+            self.context = ContextProvider(self.brain, embeddings)
+            self.engine = PostgresTaskEngine(self.brain, self.context)
+        else:
+            self.brain = Brain(brain_path)
+            self.engine = TaskEngine(self.brain.db)
+    def get_task(self, ident):
+        return self.brain.get_task(ident) if self.postgres else self.engine.tasks[ident]
     def dispatch(self, method, path, data=None):
         url = urlsplit(path)
         parts = url.path.strip("/").split("/")
@@ -21,8 +33,8 @@ class Office:
             raise ValueError("Objeto JSON obrigatório")
         if method == "GET":
             if parts == ["api","agents"]: return list(self.engine.profiles.values())
-            if parts == ["api","tasks"]: return list(self.engine.tasks.values())
-            if parts == ["api","events"]: return self.engine.events
+            if parts == ["api","tasks"]: return self.engine.list_tasks() if self.postgres else list(self.engine.tasks.values())
+            if parts == ["api","events"]: return self.engine.list_events() if self.postgres else self.engine.events
             if parts == ["api","brain"]:
                 q = parse_qs(url.query)
                 scope = q.get("scope",[""])[0]
@@ -48,7 +60,7 @@ class Office:
                                   {"from": kid, "to": sid, "relation": "derivado de"}])
                 return {"nodes": nodes, "edges": edges, "total": len(rows), "truncated": len(rows)>50}
             if parts == ["api","brain","pending"]:
-                return [dict(r) for r in self.brain.db.execute("SELECT * FROM knowledge WHERE state='pending' ORDER BY created_at")]
+                return [row for scope in self.engine.profiles for row in self.brain.pending(scope)] if self.postgres else [dict(r) for r in self.brain.db.execute("SELECT * FROM knowledge WHERE state='pending' ORDER BY created_at")]
         if method == "POST":
             if parts == ["api","tasks"]:
                 return self.engine.create(data["title"],data["skill"],data["payload"])
@@ -59,9 +71,15 @@ class Office:
                 if action == "review": return self.engine.review(tid,data["approve"],"gestor-local",data["comment"])
                 if action == "revise": return self.engine.revise(tid,data["payload"])
                 if action == "knowledge":
-                    task = self.engine.tasks[tid]
+                    task = self.get_task(tid)
                     if task["state"] != "approved": raise ValueError("Tarefa ainda não aprovada")
                     source = "task:"+tid
+                    if self.postgres:
+                        with self.brain.transaction() as db:
+                            db.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (source,))
+                            row = db.execute("SELECT id::text FROM office_runtime.knowledge WHERE source=%s AND scope=%s", (source,task["agent"])).fetchone()
+                            ident = row["id"] if row else self.brain.propose(task["agent"],task["result"]["result"],source)
+                        return {"id":ident,"scope":task["agent"]}
                     row = self.brain.db.execute("SELECT id FROM knowledge WHERE source=? AND scope=?", (source,task["agent"])).fetchone()
                     ident = row["id"] if row else self.brain.propose(task["agent"],task["result"]["result"],source)
                     return {"id":ident,"scope":task["agent"]}
@@ -131,10 +149,16 @@ def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("--port",type=int,default=8765)
     parser.add_argument("--brain",default=":memory:",help="Banco SQLite local para tarefas, eventos e conhecimento; padrão temporário")
+    parser.add_argument("--postgres",action="store_true",help="Use dedicated experimental PostgreSQL; DSN from environment")
     args=parser.parse_args()
     if not 1024<=args.port<=65535: parser.error("Porta inválida")
     token=secrets.token_urlsafe(32)
-    office=Office(args.brain)
+    dsn=os.environ["FCTIA_RUNTIME_DSN"] if args.postgres else None
+    embeddings=None
+    if args.postgres and os.getenv("FCTIA_EMBEDDING_DIR"):
+        from .brain.embeddings import LocalEmbeddings
+        embeddings=LocalEmbeddings(os.environ["FCTIA_EMBEDDING_DIR"],os.environ["FCTIA_EMBEDDING_REVISION"])
+    office=Office(args.brain,dsn,embeddings)
     server=HTTPServer(("127.0.0.1",args.port),handler_for(office,token,f"127.0.0.1:{args.port}"))
     print(f"Laboratório local: http://127.0.0.1:{args.port}",flush=True)
     print("Token de sessão (não compartilhar): "+token,flush=True)
