@@ -81,3 +81,48 @@ class InstitutionalBrain(UnitService):
                 FROM office_runtime.knowledge k LEFT JOIN office_runtime.knowledge_origins o ON o.knowledge_id=k.id
                 WHERE k.unit_id=%s AND k.scope=%s AND k.state='pending'
                 ORDER BY k.created_at,k.id LIMIT 100""",(unit,scope)).fetchall()
+
+    def share(self,issuer,subject,unit,role,scope,ident,target_unit,target_scope,operation):
+        from uuid import UUID
+        from fctia.runtime.institutional_agent import PROFILES
+        ident,target_unit=str(UUID(ident)),str(UUID(target_unit))
+        if target_scope not in PROFILES or operation not in ("grant","revoke"):
+            raise ValueError("Invalid sharing request")
+        actor=issuer+"#"+subject
+        with self.repository.transaction() as db:
+            unit=self._authorize(db,issuer,subject,unit,role,scope,"brain.approve")
+            if (unit,scope)==(target_unit,target_scope):
+                raise ValueError("Cannot share with owner")
+            row=db.execute("""SELECT id FROM office_runtime.knowledge
+                WHERE id=%s AND unit_id=%s AND scope=%s AND state='approved' FOR UPDATE""",
+                (ident,unit,scope)).fetchone()
+            if not row:
+                raise LookupError("Approved owned knowledge required")
+            if operation=="grant":
+                if not db.execute("SELECT id FROM office_runtime.units WHERE id=%s AND active FOR SHARE",(target_unit,)).fetchone():
+                    raise LookupError("Active target required")
+                changed=db.execute("""INSERT INTO office_runtime.knowledge_shares
+                    (knowledge_id,owner_unit,owner_scope,target_unit,target_scope,granted_by)
+                    VALUES (%s,%s,%s,%s,%s,%s)
+                    ON CONFLICT(knowledge_id,target_unit,target_scope) DO UPDATE
+                    SET granted_by=excluded.granted_by,granted_at=now(),revoked_at=NULL,revoked_by=NULL
+                    WHERE knowledge_shares.revoked_at IS NOT NULL""",
+                    (ident,unit,scope,target_unit,target_scope,actor)).rowcount
+            else:
+                changed=db.execute("""UPDATE office_runtime.knowledge_shares SET revoked_by=%s,revoked_at=now()
+                    WHERE knowledge_id=%s AND owner_unit=%s AND owner_scope=%s AND target_unit=%s
+                    AND target_scope=%s AND revoked_at IS NULL""",
+                    (actor,ident,unit,scope,target_unit,target_scope)).rowcount
+            if changed:
+                db.execute("""INSERT INTO office_runtime.knowledge_share_events
+                    (knowledge_id,target_unit,target_scope,actor,action) VALUES (%s,%s,%s,%s,%s)""",
+                    (ident,target_unit,target_scope,actor,operation))
+            return {"changed":bool(changed),"operation":operation}
+
+    def shares(self,issuer,subject,unit,role,scope):
+        with self.repository.transaction() as db:
+            unit=self._authorize(db,issuer,subject,unit,role,scope,"brain.approve")
+            return db.execute("""SELECT knowledge_id::text,target_unit::text,target_scope,
+                granted_by,granted_at::text,revoked_by,revoked_at::text
+                FROM office_runtime.knowledge_shares WHERE owner_unit=%s AND owner_scope=%s
+                ORDER BY granted_at DESC LIMIT 100""",(unit,scope)).fetchall()
