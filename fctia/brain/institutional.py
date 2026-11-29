@@ -31,7 +31,7 @@ class InstitutionalBrain(UnitService):
         if self.model is None or type(limit) is not int or not 1<=limit<=100:
             raise ValueError("Model and valid batch size required")
         with self.repository.transaction() as db:
-            unit=self._authorize(db,issuer,subject,unit,role,scope,"brain.approve")
+            unit=self._authorize(db,issuer,subject,unit,role,scope,"brain.index")
             rows=db.execute("""SELECT k.id::text,k.content FROM office_runtime.knowledge k
                 LEFT JOIN office_runtime.embeddings e ON e.knowledge_id=k.id AND e.model=%s
                 WHERE k.unit_id=%s AND k.scope=%s AND k.state='approved' AND k.retired_at IS NULL
