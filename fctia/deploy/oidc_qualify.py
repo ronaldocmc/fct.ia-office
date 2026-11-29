@@ -1,7 +1,6 @@
 """Read-only qualification of the configured service token and explicit memberships."""
 import json
 import os
-from pathlib import Path
 from uuid import UUID
 from fctia.runtime.institutional_agent import PROFILES
 
@@ -30,10 +29,11 @@ def qualify(request,targets):
 def main():
     from fctia.runtime.paperclip_runner import call
     try:
-        token=(Path(os.environ["CREDENTIALS_DIRECTORY"])/"access-token").read_text(encoding="utf-8").strip()
+        from fctia.security.service_credentials import provider
+        token=provider()
         base=os.environ["FCTIA_INSTITUTIONAL_BASE"]
         targets=json.loads(os.environ["FCTIA_INDEX_TARGETS"])
-        result=qualify(lambda path,data:call(base,token,path,data),targets)
+        result=qualify(lambda path,data:call(base,token(),path,data),targets)
     except Exception as exc:
         result={"passed":False,"error_type":type(exc).__name__}
     print(json.dumps(result))
