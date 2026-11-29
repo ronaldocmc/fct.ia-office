@@ -40,7 +40,7 @@ class AdminService:
                 ident=str(UUID(data["user"]))
                 unit=str(UUID(data["unit"]))
                 role,scope=data["role"],data["scope"]
-                if role=="agente":
+                if role in ("agente","indexador"):
                     # Separate service identity provisioning is deliberately out of this UI.
                     raise PermissionError("Service identities require separate provisioning")
                 getattr(d,operation)(ident,unit,role,scope)
