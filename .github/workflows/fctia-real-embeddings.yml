@@ -1,5 +1,9 @@
 name: FCT.IA Office - Real embeddings qualification
 on:
+  push:
+    branches: [develop/fctia-v0.1]
+    paths:
+      - '.github/workflows/fctia-real-embeddings.yml'
   workflow_dispatch:
     inputs:
       model_revision:
@@ -30,7 +34,7 @@ jobs:
       FCTIA_TEST_DSN: postgresql://office_test:disposable_ci_only@localhost:5432/fctia_office_runtime
       FCTIA_INSTITUTIONAL_DSN: postgresql://office_test:disposable_ci_only@localhost:5432/fctia_office_runtime
       FCTIA_MIGRATION_DATABASE_URL: postgresql+psycopg://office_test:disposable_ci_only@localhost:5432/fctia_office_runtime
-      FCTIA_REAL_EMBEDDING_REVISION: ${{ inputs.model_revision }}
+      FCTIA_REAL_EMBEDDING_REVISION: ${{ inputs.model_revision || 'fd1525a9fd15316a2d503bf26ab031a61d056e98' }}
       FCTIA_REAL_EMBEDDING_DIR: ${{ runner.temp }}/fctia-e5
       PYTHONDONTWRITEBYTECODE: '1'
     steps:
