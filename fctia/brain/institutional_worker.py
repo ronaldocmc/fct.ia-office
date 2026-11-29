@@ -36,18 +36,18 @@ def run(request, targets, batch_size=10, max_batches=5):
     return results
 
 def main():
-    base=os.environ["FCTIA_INSTITUTIONAL_BASE"]
-    # Systemd credentials are read at execution time; no token in service environment.
-    from pathlib import Path
-    credential_dir=os.getenv("CREDENTIALS_DIRECTORY")
-    if credential_dir:
-        token=(Path(credential_dir)/"access-token").read_text(encoding="utf-8").strip()
-    else:
-        token=os.environ["FCTIA_INDEX_ACCESS_TOKEN"]
-    if not token or len(token)>16384:
-        raise ValueError("Service credential required")
-    targets=json.loads(os.environ["FCTIA_INDEX_TARGETS"])
-    print(json.dumps(run(lambda data:call(base,token,"/api/brain/index",data),targets)))
+    from fctia.security.service_credentials import provider
+    from fctia.deploy.oidc_qualify import qualify
+    try:
+        base=os.environ["FCTIA_INSTITUTIONAL_BASE"]
+        targets=json.loads(os.environ["FCTIA_INDEX_TARGETS"])
+        token=provider()
+        qualify(lambda path,data:call(base,token(),path,data),targets)
+        print(json.dumps(run(lambda data:call(base,token(),"/api/brain/index",data),targets)))
+    except Exception as exc:
+        print(json.dumps({"passed":False,"error_type":type(exc).__name__}))
+        return 1
+    return 0
 
 if __name__=="__main__":
-    main()
+    raise SystemExit(main())
