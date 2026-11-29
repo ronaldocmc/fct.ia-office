@@ -33,3 +33,24 @@ Estado: candidato experimental, não autorizado para publicação externa.
 
 ## Critérios de liberação
 CI aprovado, manifesto verificado, PostgreSQL e pgvector qualificados, OIDC real e renovação comprovados, quatro perfis testados com embeddings reais, navegador e segurança homologados, backup restaurável e autorização explícita.
+
+## Optional OAuth service token acquisition
+The default static mode uses the existing access-token systemd credential; it does not renew.
+For an approved provider supporting client_credentials with client_secret_basic, configure
+FCTIA_INDEX_AUTH_MODE=client_credentials, FCTIA_OIDC_TOKEN_ENDPOINT (HTTPS), FCTIA_OIDC_CLIENT_ID
+and optional FCTIA_OIDC_TOKEN_SCOPE in the root-controlled index.env.
+Create the separate service identity with exactly the authorized indexador memberships.
+Install the client secret in a root-controlled file, mode 0600, outside the repository.
+Using systemctl edit fctia-index.service, configure:
+```ini
+[Service]
+LoadCredential=
+LoadCredential=client-secret:/etc/fctia-office/index-client-secret
+RestrictAddressFamilies=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+```
+Do not enable the timer until qualification with the real provider has succeeded.
+The worker obtains a new token per process and renews before expiry if needed; it fails closed
+on acquisition failure and never falls back to static mode. The API must validate signature,
+issuer, audience and membership for every call. Verify provider revocation behavior and token
+lifetimes separately. The qualifier checks membership, not live renewal.
