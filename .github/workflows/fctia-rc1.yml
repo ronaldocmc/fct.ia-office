@@ -1,0 +1,174 @@
+name: FCT.IA Office - RC1 consolidated qualification
+on:
+  push:
+    branches: [develop/fctia-v0.1]
+    paths:
+      - '.github/workflows/fctia-rc1.yml'
+  workflow_dispatch: {}
+permissions:
+  contents: read
+jobs:
+  postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: office_test
+          POSTGRES_PASSWORD: disposable_ci_only
+          POSTGRES_DB: fctia_office_runtime
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U office_test -d fctia_office_runtime"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 15
+    env:
+      FCTIA_TEST_DSN: postgresql://office_test:disposable_ci_only@localhost:5432/fctia_office_runtime
+      FCTIA_MIGRATION_DATABASE_URL: postgresql+psycopg://office_test:disposable_ci_only@localhost:5432/fctia_office_runtime
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r fctia/persistence/requirements.txt
+      - name: Provision extension on disposable database
+        run: |
+          python -c 'import os,psycopg; c=psycopg.connect(os.environ["FCTIA_TEST_DSN"],autocommit=True); c.execute("CREATE EXTENSION vector"); c.close()'
+      - name: Apply migrations
+        run: |
+          alembic -c fctia/persistence/alembic.ini upgrade head
+          alembic -c fctia/persistence/alembic.ini current
+      - name: Check institutional browser scripts
+        run: |
+          node --check fctia/web/institutional/admin.js
+          node --check fctia/web/institutional/brain.js
+      - name: Test existing runtime and PostgreSQL
+        run: |
+          python -m unittest discover -s fctia/tests -v
+          # The importer intentionally requires an empty target. Qualify it first.
+          python -m unittest discover -s fctia/persistence/tests -p test_postgres.py -v
+          python -m unittest discover -s fctia/persistence/tests -p test_paperclip_runner_integration.py -v
+          python -m unittest discover -s fctia/persistence/tests -p test_rls_boundary.py -v
+          python -m unittest discover -s fctia/persistence/tests -p test_runtime_api.py -v
+          python -m unittest discover -s fctia/persistence/tests -p test_unit_service.py -v
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: office_test
+          POSTGRES_PASSWORD: disposable_ci_only
+          POSTGRES_DB: fctia_office_runtime
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U office_test -d fctia_office_runtime"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 15
+    env:
+      FCTIA_TEST_DSN: postgresql://office_test:disposable_ci_only@localhost:5432/fctia_office_runtime
+      FCTIA_INSTITUTIONAL_DSN: postgresql://office_test:disposable_ci_only@localhost:5432/fctia_office_runtime
+      FCTIA_MIGRATION_DATABASE_URL: postgresql+psycopg://office_test:disposable_ci_only@localhost:5432/fctia_office_runtime
+      FCTIA_REAL_EMBEDDING_REVISION: fd1525a9fd15316a2d503bf26ab031a61d056e98
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Configure model directory
+        run: echo "FCTIA_REAL_EMBEDDING_DIR=$RUNNER_TEMP/fctia-e5" >> "$GITHUB_ENV"
+      - name: Validate model revision
+        run: python -c 'import os,re; assert re.fullmatch("[0-9a-f]{40}",os.environ["FCTIA_REAL_EMBEDDING_REVISION"])'
+      - name: Install CPU dependencies
+        run: |
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -r fctia/persistence/requirements-embeddings.txt -r fctia/security/requirements.txt
+          python -m pip check
+          python -m pip freeze > dependencies.txt
+      - name: Provision disposable database
+        run: |
+          python -c 'import os,psycopg; c=psycopg.connect(os.environ["FCTIA_TEST_DSN"],autocommit=True); c.execute("CREATE EXTENSION vector"); c.close()'
+          alembic -c fctia/persistence/alembic.ini upgrade head
+      - name: Prepare pinned local model
+        run: python -m fctia.deploy.prepare_embeddings --revision "$FCTIA_REAL_EMBEDDING_REVISION" --destination "$FCTIA_REAL_EMBEDDING_DIR"
+      - name: Qualify database and local inference
+        env:
+          HF_HUB_OFFLINE: '1'
+          TRANSFORMERS_OFFLINE: '1'
+        run: |
+          set -o pipefail
+          python -m fctia.deploy.brain_qualify --revision "$FCTIA_REAL_EMBEDDING_REVISION" --model-dir "$FCTIA_REAL_EMBEDDING_DIR" | tee qualification.json
+      - name: Exercise four agent profiles
+        env:
+          HF_HUB_OFFLINE: '1'
+          TRANSFORMERS_OFFLINE: '1'
+        run: |
+          set -o pipefail
+          python -m unittest discover -s fctia/persistence/tests -p test_unit_service.py -k test_all_four_profiles_retrieve_own_knowledge -v 2>&1 | tee agent-tests.txt
+          grep -Eq 'Ran 1 test in' agent-tests.txt
+          grep -Eq '^OK$' agent-tests.txt
+      - name: Preserve qualification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: real-embeddings-evidence
+          path: |
+            dependencies.txt
+            qualification.json
+            agent-tests.txt
+          if-no-files-found: warn
+          retention-days: 14
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install isolated browser test dependencies
+        run: |
+          npm install --prefix "$RUNNER_TEMP/fctia-browser" --no-audit --no-fund --save-exact @playwright/test@1.56.1
+          echo "NODE_PATH=$RUNNER_TEMP/fctia-browser/node_modules" >> "$GITHUB_ENV"
+      - name: Install Chromium
+        run: |
+          "$RUNNER_TEMP/fctia-browser/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Execute functional journeys
+        env:
+          CI: 'true'
+        run: |
+          set -o pipefail
+          "$RUNNER_TEMP/fctia-browser/node_modules/.bin/playwright" test fctia/tests/browser/brain.spec.cjs --workers=1 --reporter=list 2>&1 | tee browser-evidence.txt
+      - name: Preserve browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-qualification-evidence
+          path: |
+            browser-evidence.txt
+            test-results/
+          if-no-files-found: warn
+          retention-days: 14
+  gate:
+    runs-on: ubuntu-24.04
+    needs: [postgres, qualify, browser]
+    steps:
+      - name: Record qualification revision
+        run: |
+          printf 'revision=%s\nqualification=passed\ninstitutional_deployment=not_authorized\n' "$GITHUB_SHA" > rc1-gate.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rc1-gate
+          path: rc1-gate.txt
+          retention-days: 30
