@@ -1,0 +1,28 @@
+[Unit]
+Description=FCT.IA Office Segundo Cerebro (loopback qualification)
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=/etc/fctia-office/brain.env
+
+[Service]
+Type=simple
+User=fctia-brain
+Group=fctia-brain
+WorkingDirectory=/opt/fctia-office/release
+EnvironmentFile=/etc/fctia-office/brain.env
+LoadCredential=database-dsn:/etc/fctia-office/brain-dsn
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=HF_HUB_OFFLINE=1
+Environment=TRANSFORMERS_OFFLINE=1
+ExecStart=/opt/fctia-office/venv/bin/python -m fctia.deploy.brain_service
+Restart=no
+TimeoutStopSec=30
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+
+[Install]
+WantedBy=multi-user.target
