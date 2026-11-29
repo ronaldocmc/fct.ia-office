@@ -13,7 +13,7 @@ def inspect(model_dir=None,revision=None,port=8766):
     from fctia.brain.model_integrity import verify_model
     checks={}
     checks["linux"]=platform.system()=="Linux"
-    checks["python"]=sys.version_info>=(3,10)
+    checks["python"]=sys.version_info>=(3,11)
     checks["systemd"]=bool(shutil.which("systemctl")) and Path("/run/systemd/system").is_dir()
     for module in ("psycopg","alembic","jwt","sentence_transformers","huggingface_hub"):
         checks["dependency_"+module]=importlib.util.find_spec(module) is not None
