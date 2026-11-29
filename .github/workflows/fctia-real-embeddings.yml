@@ -35,7 +35,6 @@ jobs:
       FCTIA_INSTITUTIONAL_DSN: postgresql://office_test:disposable_ci_only@localhost:5432/fctia_office_runtime
       FCTIA_MIGRATION_DATABASE_URL: postgresql+psycopg://office_test:disposable_ci_only@localhost:5432/fctia_office_runtime
       FCTIA_REAL_EMBEDDING_REVISION: ${{ inputs.model_revision || 'fd1525a9fd15316a2d503bf26ab031a61d056e98' }}
-      FCTIA_REAL_EMBEDDING_DIR: ${{ runner.temp }}/fctia-e5
       PYTHONDONTWRITEBYTECODE: '1'
     steps:
       - uses: actions/checkout@v4
@@ -44,6 +43,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Configure model directory
+        run: echo "FCTIA_REAL_EMBEDDING_DIR=$RUNNER_TEMP/fctia-e5" >> "$GITHUB_ENV"
       - name: Validate model revision
         run: python -c 'import os,re; assert re.fullmatch("[0-9a-f]{40}",os.environ["FCTIA_REAL_EMBEDDING_REVISION"])'
       - name: Install CPU dependencies
