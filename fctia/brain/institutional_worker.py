@@ -25,7 +25,7 @@ def run(request, targets, batch_size=10, max_batches=5):
     for unit,scope in normalized:
         count=0
         for _ in range(max_batches):
-            response=request({"unit":unit,"scope":scope,"role":"direcao","limit":batch_size})
+            response=request({"unit":unit,"scope":scope,"role":"indexador","limit":batch_size})
             n=response["indexed"]
             if type(n) is not int or not 0<=n<=batch_size:
                 raise RuntimeError("Invalid index response")
