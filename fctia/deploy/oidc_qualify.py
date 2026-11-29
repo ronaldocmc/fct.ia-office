@@ -18,14 +18,12 @@ def qualify(request,targets):
     if len(expected)!=len(targets):
         raise ValueError("Duplicate targets")
     contexts=request("/api/contexts",None)
-    available={(str(UUID(row["unit"])),row["scope"]) for row in contexts if row["role"]=="direcao"}
+    available={(str(UUID(row["unit"])),row["scope"]) for row in contexts if row["role"]=="indexador"}
     if not expected.issubset(available):
         raise PermissionError("Missing authorized contexts")
-    # Dashboard access proves the actual role and scope check without indexing data.
-    for unit,scope in sorted(expected):
-        result=request("/api/brain/dashboard",{"unit":unit,"role":"direcao","scope":scope})
-        if not isinstance(result,dict) or "current" not in result:
-            raise RuntimeError("Unexpected dashboard response")
+    # Indexer has no dashboard or content-reading permission.
+    if available!=expected or any(row["role"]!="indexador" for row in contexts):
+        raise PermissionError("Service identity has unexpected privileges")
     return {"passed":True,"authorized_targets":len(expected),"token_verified":True,
             "credential_renewal_tested":False}
 
