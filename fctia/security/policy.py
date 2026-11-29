@@ -5,10 +5,11 @@ Not wired to the single-user laboratory HTTP server.
 from dataclasses import dataclass
 
 ROLE_ACTIONS = {
-    "direcao": frozenset({"task.read","task.create","task.assign","task.review","brain.read","brain.approve"}),
+    "direcao": frozenset({"task.read","task.create","task.assign","task.review","brain.read","brain.approve","brain.index"}),
     "secretaria": frozenset({"task.read","task.create","brain.read","brain.propose"}),
     "servicos": frozenset({"task.read","task.create","brain.read","brain.propose"}),
     "auditoria": frozenset({"task.read","audit.read","brain.read"}),
+    "indexador": frozenset({"brain.index"}),
     "agente": frozenset({"task.read","task.run","brain.read"}),
 }
 @dataclass(frozen=True)
