@@ -206,3 +206,51 @@ class UnitIsolation(unittest.TestCase):
                 s.transition(*owner,task,"review",True,"Validado")
         finally:
             db.close()
+
+    def test_indexer_least_privilege(self):
+        from fctia.brain.institutional import InstitutionalBrain
+        class FixtureModel:
+            model_id="fixture-indexer-v1"
+            def encode(self,text,kind):
+                return [1.0]+[0.0]*383
+        db=PostgresBrain(os.environ["FCTIA_TEST_DSN"])
+        try:
+            d=Directory(db)
+            s=InstitutionalBrain(db,FixtureModel())
+            suffix=str(uuid4())
+            a=d.create_unit("IA"+suffix,"Origem","departamento")
+            b=d.create_unit("IB"+suffix,"Outra unidade","departamento")
+            issuer="https://test.invalid"
+            human="human-"+suffix
+            service="index-"+suffix
+            user=d.create_user(issuer,human,"Human")
+            worker=d.create_user(issuer,service,"Indexer")
+            for role in ("secretaria","direcao"):
+                d.grant(user,a,role,"documental")
+            d.grant(worker,a,"indexador","documental")
+            owner=(issuer,human,a,"direcao","documental")
+            curator=(issuer,human,a,"secretaria","documental")
+            idx=(issuer,service,a,"indexador","documental")
+            ident=s.propose(*curator,"Conhecimento fictício",True)
+            self.assertEqual(s.index_batch(*idx)["indexed"],0)
+            s.approve(*owner,ident)
+            self.assertEqual(s.index_batch(*idx)["indexed"],1)
+            self.assertEqual(s.index_batch(*idx)["indexed"],0)
+            for operation,args in (
+                (s.dashboard,()),(s.list_knowledge,()),(s.semantic,("teste",)),
+                (s.propose,("Teste",True)),(s.approve,(ident,)),
+                (s.share,(ident,b,"documental","grant")),
+                (s.experiments,()),(s.list_tasks,())):
+                with self.subTest(operation=operation.__name__):
+                    with self.assertRaises(PermissionError):
+                        operation(*idx,*args)
+            for other in ((issuer,service,b,"indexador","documental"),
+                          (issuer,service,a,"indexador","executivo"),
+                          (issuer,service,a,"direcao","documental")):
+                with self.assertRaises(PermissionError):
+                    s.index_batch(*other)
+            d.revoke(worker,a,"indexador","documental")
+            with self.assertRaises(PermissionError):
+                s.index_batch(*idx)
+        finally:
+            db.close()
